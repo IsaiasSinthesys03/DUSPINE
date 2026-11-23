@@ -169,3 +169,60 @@ También revisar fuera de git: nombre de la carpeta, `supabase/config.toml` (`pr
 
 > Pasan a la fase 2: "`npm run db:migrate` y `npm run db:seed` sin errores" e "iniciar sesión como `gerente@duspine.test` y ver el layout con el menú nuevo".
 - [ ] No queda ninguna referencia a `subscription_status`, `whatsapp`, `geoapify`, `stripe`, `public_token` ni `panic` en `src/` (`git grep -i` de cada una devuelve 0).
+
+---
+
+## 7. Recuperación (Fases 10–17)
+
+En la Fase 1 se eliminaron las funciones operativas del panel anterior porque no intervenían en los hitos. Tras la auditoría del 2026-11-23 se recuperan, adaptadas a Duspine, según `01_SRS.md` §3.7–3.12. El código de referencia está en el commit **`5914715`** de este repositorio (`git show 5914715:<ruta>`).
+
+### 7.1 Reglas de reutilización
+
+1. **Nada se copia tal cual.** Se lee el archivo viejo con `git show 5914715:<ruta>`, se toma la lógica útil y se escribe en la ruta nueva de `src/features/*`.
+2. **Nombre:** el nombre anterior no puede aparecer en rutas, identificadores, textos, comentarios ni commits. Los nombres nuevos están en la tabla de §7.2. `npm run check:name` debe seguir en 0.
+3. **Siguen prohibidos en `src/`** (criterio de §6): `subscription_status`, `whatsapp`, `geoapify`, `stripe`, `public_token` y `panic`. Por eso el bloque de críticas se llama `critical-incidents`.
+4. **Esquema:** el código viejo usaba columnas y RPC que ya no existen (`gps_coords`, `public_token`, `folio_number`, `assign_incident`, `create_incident`, `update_incident_status`, `photo_url`, `photo_type`, `user_type`, `location_gps`, `cover_photo_url`). Se reescriben contra `04b_BASE_DE_DATOS_OPERACION.md`.
+5. **Convenciones actuales:** Server Actions con `requirePermission` y zod; cliente de `lib/supabase/server.ts`; el cliente admin solo en servidor; textos en español de México; sin adjetivos en los mensajes.
+6. **Se quita:** mapas, GPS, geocerca, portada de obra, enlace público, cámara en vivo, guardado sin conexión, invitaciones por correo, invitación de cuadrilla, facturación, arquetipos de roles ligados a planes, "aprobación por WhatsApp" y costos facturables.
+
+### 7.2 Archivos del commit `5914715` que se reutilizan
+
+| Archivo anterior (`5914715`) | Archivo nuevo en Duspine | Fase | Qué se toma / qué cambia |
+|---|---|---|---|
+| `src/app/actions/projects.ts` | `src/features/obras/actions.ts`, `src/features/obras/queries.ts` | 11 | Alta, edición y lista de obras. Sin portada, GPS ni geocerca; `code` en lugar de nombre como clave; `getProjectFinancials` → `projectCostSummary` (pura). |
+| `src/services/projects-service.ts` | `src/features/obras/queries.ts` | 11 | Conteos por obra; se unen con `getProjectRiskBoard()` para el semáforo. |
+| `src/components/dashboard/project-setup-drawer.tsx` | `src/features/obras/components/project-form.tsx` | 11 | Formulario de obra con react-hook-form + zod; sin pasos de mapa ni equipo. |
+| `src/components/dashboard/projects-table.tsx`, `project-grid.tsx` | `src/features/obras/components/projects-table.tsx` | 11 | Tabla con búsqueda y vista de tarjetas en celular. |
+| `src/components/projects/financial-header.tsx` | `src/features/obras/components/cost-cards.tsx` | 11 | Tarjetas de contingencia, en riesgo, ejercido y disponible. |
+| `src/components/projects/project-client.tsx` | `src/app/dashboard/obras/[id]/page.tsx` (pestañas) | 11 | Estructura de pestañas; se integra con el detalle actual de M4. |
+| `src/app/actions/team.ts` (`assignToProjects`) | `src/features/obras/actions.ts` (`addProjectMembers`, `removeProjectMember`) | 11 | Equipo por obra. |
+| `src/actions/incidents.ts`, `src/services/incidents-service.ts` | `src/features/incidencias/actions.ts`, `src/features/incidencias/queries.ts` | 12 | Crear, asignar, cambiar estado, costos. Sin enlace público ni RPC viejas; las transiciones salen de `transitions.ts`. |
+| `src/components/incidents/create-incident-modal.tsx` | `src/features/incidencias/components/incident-form.tsx` | 12 | Pasa de modal a página de registro diseñada para 375 px. |
+| `src/components/incidents/global-incidents-client.tsx`, `global-incidents-table.tsx` | `src/features/incidencias/components/incidents-table.tsx` | 12 | Lista con filtros en la URL y tarjetas en celular. |
+| `src/components/incidents/global-financial-header.tsx` | `src/features/incidencias/components/incident-totals.tsx` | 12 | Totales de costo estimado y real (solo gestión). |
+| `src/components/incidents/incident-detail-drawer.tsx`, `src/components/projects/incident-drawer.tsx` | `src/app/dashboard/incidencias/[id]/page.tsx` y `src/features/incidencias/components/incident-detail.tsx` | 12 | De panel lateral a página propia (enlazable desde notificaciones). |
+| `src/components/incidents/incident-audit-log.tsx`, `src/services/audit-service.ts` | `src/features/incidencias/components/incident-history.tsx`, `queries.ts` | 12 | Lee `incident_events` en vez de `audit_logs`. |
+| `src/components/dashboard/panic-room.tsx` | `src/features/incidencias/components/critical-incidents.tsx` | 12 | Bloque de críticas abiertas en el tablero. |
+| `src/components/projects/incident-table.tsx`, `incident-table-client.tsx` | `src/features/incidencias/components/incidents-table.tsx` (modo obra) | 12 | La pestaña Incidencias de la obra reutiliza la misma tabla. |
+| `src/lib/enum-labels.ts` *(ya existe)* | `src/lib/enum-labels.ts` | 12 | Se agregan REJECTED, categorías y tipos de notificación. |
+| `src/actions/storage.ts` | `src/features/evidencias/actions.ts` | 13 | Registro de foto y URLs firmadas; bucket `evidencias`; tipos `problema`/`solucion`. |
+| `src/lib/offline-storage.ts` (`compressImage`) | `src/features/evidencias/compress.ts` | 13 | Solo la compresión con canvas; nada de guardado sin conexión. |
+| — | `src/features/avance/*` | 14 | **Nuevo** (no existía en el sistema anterior). |
+| `src/app/actions/team.ts` | `src/features/equipo/actions.ts` | 15 | Listar, alta con contraseña temporal, cambio de rol, desactivar/reactivar. Sin invitación por correo ni cuadrilla. |
+| `src/components/team/team-client.tsx`, `staff-dialog.tsx` | `src/features/equipo/components/team-table.tsx`, `new-user-dialog.tsx` | 15 | `crew-invite-dialog.tsx` no se reutiliza. |
+| `src/app/actions/roles.ts`, `src/lib/validations/roles.ts` | `src/features/roles/actions.ts`, `src/features/roles/schemas.ts` | 15 | Capacidades del catálogo de Duspine; sin arquetipos ligados a planes. |
+| `src/components/roles/role-wizard.tsx`, `role-card.tsx`, `roles-client.tsx`, `steps/*` | `src/features/roles/components/*` (mismos nombres) | 15 | Asistente de 3 pasos; la vista previa usa `menuFor()`. |
+| `src/components/settings/organization-form.tsx`, `profile-form.tsx` | `src/features/configuracion/components/organization-form.tsx`, `profile-form.tsx` | 15 | Sin logo ni avatar; perfil con cambio de contraseña. |
+| `src/hooks/use-capabilities.ts` | `src/lib/auth/use-capabilities.ts` | 15 | Lee las capacidades del contexto actual (sin consultas extra). |
+| `src/hooks/use-realtime-incidents.ts` | `src/lib/realtime/use-realtime-refresh.ts` | 16 | Generalizado a varias tablas, con agrupación de eventos y estado "En vivo". |
+
+### 7.3 Archivos del commit `5914715` que **no** se recuperan
+
+`signup/*`, `suspended/*`, `r/*`, `public-link/*` (incluye `camera-capture.tsx`), `billing.ts`, `billing-client.tsx`, `user-billing-client.tsx`, `lib/subscription.ts`, `lib/geoapify.ts`, `project-map-view.tsx`, `use-evidence-persistence.ts`, `crew-invite-dialog.tsx`, `onboarding-checklist.tsx`, `landing/*`, `robots.ts`, `sitemap.ts`, `supabase/migrations/20260228000001_add_subscription_status.sql`. Motivos en `01_SRS.md` §1.3.
+
+### 7.4 Criterios de aceptación de la recuperación
+
+- [ ] `npm run check:name` en 0 al final de cada fase.
+- [ ] `git grep -i` de `subscription_status`, `whatsapp`, `geoapify`, `stripe`, `public_token` y `panic` en `src/` devuelve 0.
+- [ ] Ningún archivo nuevo usa columnas o RPC de la lista de §7.1 punto 4.
+- [ ] `tests/e2e/demo.spec.ts` pasa al final de cada fase.

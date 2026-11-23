@@ -125,3 +125,17 @@ src/
 2. Implementa en el orden de `docs/07_PROMPTS_CLAUDE_CODE.md`.
 3. Al terminar cada módulo, ejecuta sus pruebas y los criterios de aceptación del documento, y reporta cuáles pasan.
 4. Si un requisito es ambiguo o contradice otro documento, **detente y pregunta**. Orden de prioridad: `01_SRS.md` > documento del módulo > `02_ARQUITECTURA.md` > este archivo.
+
+## 9. Operación (Fases 10–17)
+
+Después de los hitos se recuperan las funciones operativas del panel anterior (M7–M12, `01_SRS.md` §3.7–3.12; esquema en `docs/04b_BASE_DE_DATOS_OPERACION.md`). Reglas que no se rompen:
+
+- **Los 3 hitos siguen pasando.** `tests/e2e/demo.spec.ts` debe pasar al final de cada fase. No se modifica `evaluateRisk`, `match_document_chunks_timed` ni el formato de los CSV de `data/demo/`.
+- **El Hito 1 cuenta solo `source = 'csv'`.** Las incidencias registradas en el panel (`source = 'panel'`) cuentan en el tablero de riesgo, pero no en "50 de 50". Desde el panel nunca se crean filas de `project_schedule` (solo se actualiza `actual_progress` mediante capturas de avance), así que "36 de 36" no cambia.
+- **El reinicio de datos limpia lo nuevo.** "Reiniciar datos de demostración" borra también `progress_captures`, `progress_photos`, `notifications`, `incident_events`, `incident_comments`, `incident_photos` y la carpeta de la organización en el bucket `evidencias`. Conserva obras, usuarios, roles y `project_members`.
+- **El avance capturado alimenta la regla sin cambiarla:** el trigger de `progress_captures` actualiza `project_schedule.actual_progress`.
+- **Fotos:** solo fotos fijas en el bucket privado `evidencias`, URLs firmadas, sin EXIF, con el aviso "No fotografíes rostros ni personas." visible al subir. Sin video, audio, cámara en vivo ni monitoreo.
+- **Celular:** registrar incidencia y capturar avance funcionan en 375 px de ancho. No hay app móvil.
+- **Reutilización:** el código viejo se lee con `git show 5914715:<ruta>` y se reescribe con el nombre nuevo de `docs/03_REFACTORIZACION.md` §7.2. Siguen prohibidos en `src/`: `subscription_status`, `whatsapp`, `geoapify`, `stripe`, `public_token`, `panic`.
+- **Reglas en la base:** transiciones de estado, columnas que solo cambia quien gestiona y límites de fotos se validan con triggers (además del servidor). No se desactivan para "que funcione".
+- **E2E de operación:** usan datos temporales (obras `Z8`/`Z9`, usuarios `e2e+…@duspine.test`) o dejan lo creado en un estado que no cuenta en el tablero; corren antes de `demo.spec.ts`.

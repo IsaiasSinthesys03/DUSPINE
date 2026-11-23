@@ -4,8 +4,8 @@
 | Campo | Valor |
 |---|---|
 | Producto | Duspine – Panel web administrativo |
-| Versión del documento | 1.0 |
-| Alcance | Prototipo a escala para la demostración de los hitos 1, 2 y 3 |
+| Versión del documento | 2.0 (agrega la operación: Fases 10–17) |
+| Alcance | Prototipo a escala para la demostración de los hitos 1, 2 y 3, más las funciones operativas recuperadas del panel anterior |
 | Basado en | IEEE 830 / ISO/IEC/IEEE 29148 (adaptado) |
 
 ---
@@ -23,19 +23,34 @@ El prototipo permite a una constructora (sintética):
 3. Preguntarle a un asistente de IA sobre los documentos y recibir respuestas con cita (documento y página).
 4. Ver los tiempos de cada operación para demostrar que la lógica es rápida.
 
-La aplicación y los modelos de IA corren en una laptop; la base de datos, la autenticación y el almacenamiento están en un proyecto de Supabase en la nube (plan gratuito). Costo $0.00 MXN.
+Además, en la operación diaria (Fases 10–17, recuperadas del panel anterior y adaptadas):
+
+5. Administrar obras y asignar el equipo de cada obra (M7).
+6. Registrar incidencias desde el panel —el cabo desde su celular—, asignarlas, comentarlas y llevarlas por su flujo de estados; cada incidencia cuenta en el tablero (M8).
+7. Adjuntar fotos de evidencia a las incidencias (problema y solución) en un bucket privado (M9).
+8. Capturar el avance real semanal con 1 a 5 fotos; ese avance alimenta la regla de riesgo y se ve en una galería por semana (M10, función nueva).
+9. Dar de alta usuarios, configurar roles y sus permisos, y editar la organización y el perfil (M11).
+10. Ver los cambios en vivo y recibir notificaciones dentro del panel (M12).
+
+La aplicación y los modelos de IA corren en una laptop; la base de datos, la autenticación, el almacenamiento y el tiempo real están en un proyecto de Supabase en la nube (plan gratuito). Costo $0.00 MXN.
 
 ### 1.3 Fuera del alcance (no se construye)
 
 | Elemento | Razón |
 |---|---|
-| App móvil | El prototipo es solo el panel web |
-| Registro público de nuevas constructoras (signup) | Las cuentas se crean con datos semilla |
-| Suscripciones, precios, facturación, Stripe | No aplica a la demostración |
+| App móvil (Flutter) y modo sin conexión | El cabo usa el panel web adaptado a celular (375 px) |
+| Registro público de nuevas constructoras (signup) | Las cuentas las crea el gerente (M11) o el seed |
+| Invitaciones por correo y envío de correos | Las contraseñas temporales se entregan en persona |
+| Suscripciones, precios, facturación, Stripe | No aplica |
 | Integración con WhatsApp | Descartada para Duspine |
-| Mapas y geocercas | No intervienen en los hitos |
-| Enlace público para subir evidencia | No interviene en los hitos |
-| Fotos de incidencias, desenfoque de rostros | Fase posterior |
+| Mapas, geocercas y GPS | No aplican; la ubicación en obra es texto |
+| Enlace público para subir evidencia sin cuenta | Toda evidencia se sube con sesión |
+| Video, audio, cámara en vivo y monitoreo por imágenes | Exclusión de la actividad de alcance (patentes de monitoreo); solo fotos fijas |
+| Desenfoque automático de rostros | Se sustituye por el aviso "No fotografíes rostros ni personas" (RF-M9-06) |
+| Bloqueo de sesión por dispositivo | No aplica |
+| Bitácora digital con cierre diario | Esfuerzo alto; nunca llegó a funcionar en el sistema anterior |
+| Notificaciones push o por correo | Solo notificaciones dentro del panel (M12) |
+| Incidencias similares por IA | No forma parte de esta etapa |
 | Generación automática del reporte semanal | Fase posterior |
 | Archivos .dwg, .rvt y video | Exclusión técnica definida en la actividad de alcance |
 | Re-entrenamiento del modelo | Exclusión técnica: Duspine usa RAG, no entrenamiento |
@@ -55,37 +70,51 @@ La aplicación y los modelos de IA corren en una laptop; la base de datos, la au
 | RAG | Retrieval-Augmented Generation: buscar fragmentos relevantes y dárselos al modelo para que responda |
 | Cita | Nombre del documento y número de página de donde sale una respuesta |
 | Respaldo JSON | Respuestas pregrabadas que se usan si el modelo local no responde a tiempo |
+| Origen de una incidencia | `csv` (cargada en Carga de datos, cuenta para el Hito 1) o `panel` (registrada en Incidencias) |
+| Captura de avance | Registro del avance real de una obra en una semana, hecho en el panel con fotos; actualiza el programa |
+| Evidencia | Foto fija adjunta a una incidencia (problema o solución) o a una captura de avance |
+| Equipo de la obra | Usuarios asignados a una obra (`project_members`) |
 
 ### 1.5 Referencias
 - Plan de Prototipado a Escala (PoC frugal) – Duspine.
 - Actividad de arquitectura, alcance y criterios de aceptación – Duspine.
-- `02_ARQUITECTURA.md`, `04_BASE_DE_DATOS.md`, `modulos/*.md`.
+- `02_ARQUITECTURA.md`, `04_BASE_DE_DATOS.md`, `04b_BASE_DE_DATOS_OPERACION.md`, `modulos/*.md`.
+- Auditoría del sistema anterior (2026-11-23): código del panel web y de la app móvil anteriores (carpetas de referencia del equipo, fuera del repositorio) y commit `5914715` de este repositorio.
 
 ---
 
 ## 2. Descripción general
 
 ### 2.1 Perspectiva
-El panel se construye refactorizando el panel web anterior del proyecto (Next.js + Supabase). Se conserva la base técnica (autenticación, diseño, componentes de UI, conexión a Supabase) y se reemplazan los módulos de negocio por los del prototipo.
+El panel se construye refactorizando el panel web anterior del proyecto (Next.js + Supabase). Se conserva la base técnica (autenticación, diseño, componentes de UI, conexión a Supabase) y se reemplazan los módulos de negocio por los del prototipo. En las Fases 10–17 se recuperan, adaptadas y renombradas, las funciones operativas del panel anterior (`03_REFACTORIZACION.md` §7).
 
 ### 2.2 Actores y permisos
 
 | Actor | Rol en el sistema | Puede |
 |---|---|---|
-| Gerente | `gerente` | Todo: ver tablero, cargar datos, procesar documentos, usar el asistente, ver métricas, borrar cargas |
-| Residente | `residente` | Ver tablero, cargar datos, procesar documentos, usar el asistente, ver métricas |
-| Cabo | `cabo` | Ver tablero y usar el asistente (solo lectura) |
+| Gerente | `gerente` | Todo, incluida la administración de obras, equipo, roles y organización |
+| Residente | `residente` | Ver tablero, cargar datos, procesar documentos, usar el asistente, ver métricas, registrar y gestionar incidencias, capturar avance |
+| Cabo | `cabo` | Ver tablero, obras e incidencias, usar el asistente, **registrar** incidencias en las obras donde es miembro, subir fotos del problema, subir la solución de lo que tenga asignado y comentar |
+| Rol personalizado | definido por el gerente | Las capacidades que se le asignen (M11) |
 
-Permisos (se guardan como arreglo de texto en `roles.capabilities`):
+Permisos (se guardan como arreglo de texto en `roles.capabilities`; catálogo en `lib/auth/capabilities.ts`):
 
 | Permiso | Gerente | Residente | Cabo |
 |---|---|---|---|
 | `obras.ver` | ✔ | ✔ | ✔ |
+| `obras.editar` | ✔ | | |
 | `datos.cargar` | ✔ | ✔ | |
 | `datos.eliminar` | ✔ | | |
 | `documentos.procesar` | ✔ | ✔ | |
 | `asistente.usar` | ✔ | ✔ | ✔ |
 | `metricas.ver` | ✔ | ✔ | |
+| `incidencias.registrar` | ✔ | ✔ | ✔ |
+| `incidencias.gestionar` | ✔ | ✔ | |
+| `incidencias.comentar` | ✔ | ✔ | ✔ |
+| `avance.capturar` | ✔ | ✔ | |
+| `equipo.gestionar` | ✔ | | |
+| `roles.gestionar` | ✔ | | |
+| `config.editar` | ✔ | | |
 
 ### 2.3 Entorno de operación
 
@@ -95,7 +124,7 @@ Permisos (se guardan como arreglo de texto en `roles.capabilities`):
 | Sistema | Windows 10/11, macOS 13+ o Linux |
 | Software | Node.js 20 LTS+ (≥ 20.12 para `process.loadEnvFile`), Ollama, `pg_dump` (cliente de PostgreSQL, para respaldos) |
 | Base de datos | Proyecto de Supabase en la nube, plan gratuito, con credenciales en `.env.local` |
-| Navegador | Chrome o Edge actuales, resolución mínima 1366×768 |
+| Navegador | Chrome o Edge actuales, resolución mínima 1366×768; en celular, Chrome (Android) o Safari (iOS) actuales desde 375 px de ancho para Incidencias y Avance |
 | Red | Requerida para conectarse a Supabase; la IA no usa red externa |
 
 ### 2.4 Supuestos y dependencias
@@ -188,6 +217,89 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RF-M6-03 | Junto a la regla de riesgo y la búsqueda se muestra un indicador "< 200 ms ✔" o "≥ 200 ms ✘". | A |
 | RF-M6-04 | Se muestra el costo acumulado de IA: siempre **$0.00 MXN**, con la nota "Modelos locales con Ollama". | A |
 
+> **Prioridad en §3.7–3.12 (operación):** **O** = obligatorio para la operación, **B** = deseable. Ningún requisito de operación puede romper los criterios de §5 (`tests/e2e/demo.spec.ts`).
+
+### 3.7 M7 – Obras y equipo por obra (Fase 11)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M7-01 | La página "Obras" lista las obras con clave, nombre, fase, semáforo (de la regla de M4), incidencias abiertas y tamaño del equipo, con búsqueda y filtros por estado (activas/inactivas) y fase. | O |
+| RF-M7-02 | Con `obras.editar` se crea una obra con clave (1–8 `A–Z0–9`, única), nombre, ubicación, fechas, fase y presupuesto de contingencia, validados con zod. | O |
+| RF-M7-03 | Se editan todos los datos de la obra excepto la clave. | O |
+| RF-M7-04 | Una obra se desactiva y reactiva; las inactivas no aparecen en el tablero, la carga de datos ni el asistente. No se borran obras. | O |
+| RF-M7-05 | El detalle de la obra tiene pestañas Resumen, Incidencias, Avance y Equipo. | O |
+| RF-M7-06 | El encabezado del detalle muestra contingencia, costo estimado en riesgo (incidencias abiertas), costo real ejercido (cerradas) y disponible. | B |
+| RF-M7-07 | Con `equipo.gestionar` se asignan y quitan personas de la obra; no se quita a quien tiene incidencias asignadas abiertas en ella. | O |
+| RF-M7-08 | La lista de obras se ve como tarjetas en 375 px. | B |
+
+### 3.8 M8 – Incidencias operativas (Fase 12)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M8-01 | La página "Incidencias" lista las incidencias de todas las obras con folio, fecha, obra, título, prioridad, estado, asignado y origen, con filtros (obra, estado, prioridad, asignado, "Solo mías") guardados en la URL y paginación de 25. | O |
+| RF-M8-02 | Con `incidencias.registrar` se registra una incidencia (obra, categoría, prioridad, título, descripción, fecha, ubicación y 0–5 fotos del problema) con `source = 'panel'`; el folio lo asigna la base. | O |
+| RF-M8-03 | El formulario de registro funciona en 375 px de ancho sin desplazamiento horizontal, con controles de al menos 44 px de alto. | O |
+| RF-M8-04 | El cabo solo registra incidencias en obras donde es miembro del equipo. | O |
+| RF-M8-05 | Los estados son Abierta, En revisión, Cerrada y Rechazada, con las transiciones de `modulos/M8_INCIDENCIAS.md` §3.2, validadas en el servidor y en la base. | O |
+| RF-M8-06 | Rechazar, devolver a Abierta y reabrir exigen motivo (5–500 caracteres); enviar a revisión exige al menos una foto de solución; cerrar permite capturar el costo real. | O |
+| RF-M8-07 | Con `incidencias.gestionar` se asigna o reasigna la incidencia a un miembro del equipo de la obra. | O |
+| RF-M8-08 | Con `incidencias.comentar` se agregan comentarios (1–1000 caracteres) que no se editan ni se borran. | O |
+| RF-M8-09 | El detalle muestra el historial de la incidencia (creación, estados con motivo, asignaciones, costos, ediciones, fotos y comentarios) con actor y hora. | O |
+| RF-M8-10 | Toda incidencia Abierta o En revisión cuenta en "Incidencias abiertas" del tablero, sin importar su origen; Cerrada y Rechazada no cuentan. | O |
+| RF-M8-11 | El tablero muestra las 5 incidencias críticas abiertas más recientes con enlace a su detalle. | B |
+| RF-M8-12 | Los costos (estimado y real) y sus totales solo los ve y edita quien tiene `incidencias.gestionar`. | O |
+
+### 3.9 M9 – Evidencia con fotos (Fase 13)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M9-01 | Las fotos se guardan en el bucket **privado** `evidencias`, en la carpeta de la organización y la obra, y se muestran con URLs firmadas de 10 minutos. | O |
+| RF-M9-02 | Se aceptan JPG, PNG y WEBP; el navegador las comprime a JPG con lado mayor de 1600 px y ≤ 5 MB antes de subirlas. | O |
+| RF-M9-03 | La recompresión elimina los metadatos EXIF (incluida la ubicación GPS). | O |
+| RF-M9-04 | Una incidencia admite hasta 5 fotos del problema y 5 de la solución. | O |
+| RF-M9-05 | La foto se toma con la cámara del celular o se elige de la galería; no hay video, audio ni cámara en vivo. | O |
+| RF-M9-06 | Donde se suben fotos se muestra siempre el aviso "No fotografíes rostros ni personas." | O |
+| RF-M9-07 | Si el registro de la foto falla después de subirla, el archivo se borra del bucket. | O |
+| RF-M9-08 | Las fotos se ven en miniatura y en un visor a tamaño completo con autor y fecha. | B |
+
+### 3.10 M10 – Avance semanal con fotos (Fase 14, función nueva)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M10-01 | Con `avance.capturar` se registra el avance real (0–100) de una obra en una semana de su programa, con nota opcional y **de 1 a 5 fotos**. | O |
+| RF-M10-02 | La captura actualiza `project_schedule.actual_progress` de esa obra y semana; la regla de riesgo de M4 la usa sin modificarse. | O |
+| RF-M10-03 | Solo se capturan semanas que existen en el programa; no se crean semanas desde el panel. | O |
+| RF-M10-04 | Antes de guardar se muestra la desviación y el estado que resultarían; se advierte si el avance baja respecto a la semana anterior o sube más de 15 puntos. | B |
+| RF-M10-05 | Cada captura se conserva en el historial (avance anterior, nuevo, autor y fecha); una corrección es una captura nueva. | O |
+| RF-M10-06 | El detalle de la obra muestra una galería de fotos de avance agrupada por semana, con avance, autor, nota y fotos. | O |
+| RF-M10-07 | El formulario de captura funciona en 375 px. | O |
+| RF-M10-08 | Volver a cargar el programa por CSV avisa cuántas semanas capturadas en el panel se reemplazarán. | B |
+
+### 3.11 M11 – Usuarios, roles y configuración (Fase 15)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M11-01 | Con `equipo.gestionar` se da de alta un usuario (nombre, correo, rol, obras) con contraseña temporal que se muestra una sola vez; debe cambiarla al primer inicio de sesión. | O |
+| RF-M11-02 | Se cambia el rol de un usuario y sus obras. | O |
+| RF-M11-03 | Se desactiva y reactiva un usuario; uno desactivado no puede iniciar sesión. Nadie puede desactivarse a sí mismo. | O |
+| RF-M11-04 | Con `roles.gestionar` se crean, editan y borran roles personalizados con capacidades del catálogo; un rol en uso o del sistema no se borra. | O |
+| RF-M11-05 | El rol Gerente siempre conserva `roles.gestionar` y `equipo.gestionar`. | O |
+| RF-M11-06 | El editor de roles muestra la vista previa del menú que verá el rol. | B |
+| RF-M11-07 | Con `config.editar` se cambia el nombre de la organización. | B |
+| RF-M11-08 | Cada usuario edita su nombre, teléfono y contraseña en "Mi perfil". | O |
+| RF-M11-09 | El menú lateral se arma desde las capacidades del usuario, también para roles personalizados. | O |
+
+### 3.12 M12 – Tiempo real y notificaciones (Fase 16)
+
+| ID | Requisito | Prioridad |
+|---|---|---|
+| RF-M12-01 | El tablero, la lista y el detalle de incidencias y la galería de avance se actualizan solos (Supabase Realtime) en ≤ 3 s después de un cambio. | O |
+| RF-M12-02 | Se crea una notificación en el panel al asignar una incidencia (para el asignado), al cambiar su estado y al comentarla (para creador, asignado y quienes comentaron), nunca para quien hizo el cambio. | O |
+| RF-M12-03 | La campana del encabezado muestra las no leídas; clic marca como leída y abre la incidencia; "Marcar todas como leídas". | O |
+| RF-M12-04 | Cada usuario solo recibe y ve sus notificaciones y los cambios de su organización. | O |
+| RF-M12-05 | El encabezado indica "En vivo" o "Sin actualización en vivo" según la conexión de Realtime. | B |
+| RF-M12-06 | Las notificaciones de más de 90 días se eliminan. | B |
+
 ---
 
 ## 4. Requisitos no funcionales
@@ -206,6 +318,10 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RNF-10 | Calidad | `npm run build`, `npm run lint` y `tsc --noEmit` terminan sin errores. | CI local |
 | RNF-11 | Marca | 0 apariciones del nombre anterior del proyecto en el repositorio. | `npm run check:name` |
 | RNF-12 | Portabilidad | Con un proyecto de Supabase vacío y `.env.local` lleno, el proyecto arranca desde cero con `npm run db:migrate && npm run db:seed && npm run dev` en menos de 5 minutos. | Prueba en una laptop limpia |
+| RNF-13 | Compatibilidad de hitos | Las funciones de operación no cambian los resultados de los hitos: el Hito 1 cuenta solo incidencias con `source = 'csv'`, el reinicio de datos limpia también lo nuevo y `tests/e2e/demo.spec.ts` pasa al final de cada fase. | `npm run test:e2e` |
+| RNF-14 | Usabilidad móvil | Registrar incidencia y capturar avance funcionan en 375 px de ancho sin desplazamiento horizontal. | Playwright con viewport 375×812 |
+| RNF-15 | Privacidad | Las fotos están en un bucket privado, sin EXIF y con el aviso de no fotografiar personas. | Prueba de Storage sin sesión y revisión de un archivo descargado |
+| RNF-16 | Seguridad | Las reglas de estado, permisos por columna y límites de fotos se validan en la base (triggers) además del servidor. | `npm run test:db` |
 
 ---
 
@@ -217,6 +333,16 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | 2. Procesamiento | En el tablero, "Regla de riesgo" muestra **< 200 ms**. En el asistente, **cada** tiempo de "Búsqueda" mostrado es **< 200 ms** (empezando por "¿Por qué se atrasó la obra B?") y el **promedio de 5 preguntas** es **< 200 ms**. "Regla de riesgo" mide solo el cálculo y "Búsqueda" solo la ejecución en PostgreSQL; la latencia de red hacia Supabase se reporta aparte sin meta (`02_ARQUITECTURA.md` §4.5). |
 | 3. Salida | En el tablero, **la obra B aparece en rojo y A y C en verde**. La respuesta a "¿Por qué se atrasó la obra B?" menciona al menos una causa real del dataset y lista como fuente al menos un documento de la obra B con su página. |
 
+### 5.1 Criterios de aceptación de la operación
+
+| Área | Se acepta si… |
+|---|---|
+| Incidencias en el tablero | El cabo registra desde 375 px una incidencia en B y "Incidencias abiertas" de B sube en 1 (en vivo, ≤ 3 s); al cerrarla o rechazarla baja en 1. El Hito 1 sigue en 50/50. |
+| Avance en la regla | Una captura de avance con fotos cambia la semana de corte y el semáforo de la obra con la misma regla de M4. El Hito 1 sigue en 36/36. |
+| Flujo de incidencias | Asignar → foto de solución → En revisión → Cerrada, con historial y notificaciones a los participantes. |
+| Permisos | Cada rol ve y hace solo lo de §2.2; un rol personalizado cambia el menú. |
+| Regresión | `demo.spec.ts` pasa al final de cada fase. |
+
 ---
 
 ## 6. Trazabilidad
@@ -227,3 +353,19 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | 2 | RF-M4-05, RF-M5-05, RF-M6-01 a RF-M6-03, RNF-01, RNF-02 |
 | 3 | RF-M4-01 a RF-M4-04, RF-M5-01 a RF-M5-04 |
 | Costo $0 | RNF-04, RF-M6-04 |
+| Operación: incidencias en el tablero | RF-M8-02 a RF-M8-04, RF-M8-10, RF-M12-01, RNF-13, RNF-14 |
+| Operación: avance en la regla | RF-M10-01 a RF-M10-03, RF-M10-06, RNF-13 |
+| Operación: evidencia | RF-M9-01 a RF-M9-07, RNF-15 |
+| Operación: administración | RF-M7-01 a RF-M7-07, RF-M11-01 a RF-M11-09 |
+| Operación: tiempo real | RF-M12-01 a RF-M12-04 |
+
+| Fase | Módulo | Requisitos |
+|---|---|---|
+| 10 | Base de datos y permisos (`04b_BASE_DE_DATOS_OPERACION.md`) | RNF-13, RNF-16 |
+| 11 | M7 | RF-M7-* |
+| 12 | M8 | RF-M8-* |
+| 13 | M9 | RF-M9-* |
+| 14 | M10 | RF-M10-* |
+| 15 | M11 | RF-M11-* |
+| 16 | M12 | RF-M12-* |
+| 17 | Regresión y documentación | §5 y §5.1 |

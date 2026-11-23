@@ -131,6 +131,93 @@ Sigue docs/06_PRUEBAS_Y_HITOS.md:
 
 ---
 
+# Operación (Fases 10–17)
+
+Reglas para todas estas fases (también están en `CLAUDE.md` §9):
+- Antes de empezar cada fase: `npm run db:backup`. Al terminar: lint, `tsc`, build, test, test:db, `test:e2e` (incluye `demo.spec.ts`) y `check:name`.
+- El código viejo se lee con `git show 5914715:<ruta>` y se reescribe con el nombre nuevo de `03_REFACTORIZACION.md` §7.2. Nunca se copia el nombre anterior.
+- Las E2E nuevas usan datos temporales (obras `Z8`/`Z9`, usuarios `e2e+…@duspine.test`) o dejan lo que crean en un estado que no cuenta en el tablero; no modifican A, B ni C salvo después de un reinicio.
+- Mostrar resultados antes de cada commit.
+
+## Fase 10 – Base de datos y permisos de operación
+
+```text
+Implementa docs/04b_BASE_DE_DATOS_OPERACION.md:
+1. npm run db:backup.
+2. Crea las 3 migraciones de §0 con el SQL de §2, §3 y §4 y aplícalas con npm run db:migrate.
+3. Actualiza scripts/seed.mjs con las capacidades de §5 y asigna los 3 usuarios a las 3 obras en project_members (idempotente). Ejecuta npm run db:seed.
+4. npm run gen-types; amplía el tipo Capability en lib/auth/capabilities.ts.
+5. Haz los cambios de código de §6: getHitoUnoSummary cuenta source='csv'; resetDemoData limpia notifications, progress_captures y la carpeta de evidencias; las cargas por CSV escriben source='csv' y actual_source='csv'.
+6. Agrega a tests/db los casos de §7.
+7. Ejecuta todo y confirma que demo.spec.ts sigue pasando (B en rojo, 50/50, 36/36).
+Reporta: migraciones aplicadas, resultado de test:db caso por caso y de demo.spec.ts. No hagas commit hasta que lo revise.
+```
+
+## Fase 11 – M7 Obras y equipo por obra
+
+```text
+Implementa docs/modulos/M7_OBRAS_Y_EQUIPO.md completo, reutilizando lo indicado en 03_REFACTORIZACION.md §7.2 para la Fase 11:
+lista de obras, alta y edición, desactivar/reactivar, detalle con pestañas (Resumen = lo actual de M4), tarjetas de costos y pestaña Equipo. Agrega "Obras" al menú.
+Pruebas unitarias de §6, E2E con la obra temporal Z9 y verifica los criterios de §5 (incluida la vista en 375 px con captura de pantalla).
+```
+
+## Fase 12 – M8 Incidencias operativas
+
+```text
+Implementa docs/modulos/M8_INCIDENCIAS.md completo:
+transitions.ts y schemas.ts puros con pruebas; lista con filtros en la URL; registro en página propia pensado para 375 px (sin fotos todavía: deja el espacio del PhotoPicker); detalle con asignación, cambio de estado con motivo, costos, comentarios e historial; bloque de críticas abiertas en el tablero; ítem "Incidencias" en el menú.
+La regla "enviar a revisión exige foto de solución" se prueba en test:db insertando la fila de foto directamente; la UI de fotos llega en la Fase 13.
+Verifica §6 (excepto lo de fotos) con E2E: cabo en viewport 375×812 registra en B y el tablero sube en 1; el residente la rechaza con motivo "Prueba E2E" al final. Confirma que el Hito 1 sigue en 50/50.
+```
+
+## Fase 13 – M9 Evidencia con fotos
+
+```text
+Implementa docs/modulos/M9_EVIDENCIA_FOTOS.md:
+compress.ts y paths.ts con pruebas; PhotoPicker con el aviso "No fotografíes rostros ni personas." siempre visible; subida desde el navegador al bucket evidencias; registro de la fila y borrado del objeto si falla; URLs firmadas de 10 min; visor.
+Conéctalo en M8: fotos del problema al registrar, fotos de solución en el detalle, y el botón "Enviar a revisión" solo con foto de solución.
+Crea tests/fixtures/foto_obra.jpg sintética (sin personas, generada por script). Verifica §5: tamaño ≤ 5 MB y 1600 px, sin EXIF, acceso sin sesión denegado, otra organización denegada.
+```
+
+## Fase 14 – M10 Avance semanal con fotos
+
+```text
+Implementa docs/modulos/M10_AVANCE_SEMANAL.md (función nueva):
+schemas.ts, preview.ts (usa evaluateRisk sin modificarla) y gallery.ts con pruebas; página /dashboard/avance para 375 px con 1 a 5 fotos obligatorias; RPC capture_progress; galería por semana en la pestaña Avance del detalle de obra; aviso en Carga de datos de cuántas semanas capturadas reemplazará el CSV.
+E2E con la obra temporal Z8 (programa de 4 semanas creado en la prueba): capturar y ver cambiar el semáforo; desactivar Z8 al final.
+Confirma que evaluateRisk no cambió (git diff vacío en features/riesgo/evaluate-risk.ts), que el Hito 1 sigue en 36/36 y que demo.spec.ts pasa.
+```
+
+## Fase 15 – M11 Usuarios, roles y configuración
+
+```text
+Implementa docs/modulos/M11_USUARIOS_ROLES_CONFIG.md:
+catálogo de capacidades y menuFor(); equipo (alta con contraseña temporal mostrada una vez, cambio de rol, obras, desactivar/reactivar); cambio obligatorio de contraseña en el primer inicio (proxy); roles con el asistente de 3 pasos; organización; mi perfil.
+El cliente admin solo en features/equipo/actions.ts después de requirePermission('equipo.gestionar').
+E2E con un usuario temporal e2e+<fecha>@duspine.test que queda desactivado al final. Los 3 usuarios semilla no cambian de contraseña.
+```
+
+## Fase 16 – M12 Tiempo real y notificaciones
+
+```text
+Implementa docs/modulos/M12_TIEMPO_REAL_NOTIFICACIONES.md:
+useRealtimeRefresh con agrupación (createBatcher puro con pruebas) en tablero, lista y detalle de incidencias y galería de avance; indicador "En vivo"; campana con no leídas, lista, marcar como leída y página /dashboard/notificaciones.
+E2E con dos contextos (gerente y cabo): asignación → campana del cabo en 1; registro del cabo → tablero del gerente cambia sin recargar en ≤ 3 s.
+Verifica que la regla sigue < 200 ms en el tablero con refrescos en vivo.
+```
+
+## Fase 17 – Regresión de operación y documentación
+
+```text
+1. Ejecuta todo: lint, tsc, build, test --coverage, test:db, test:e2e completo (datos → lectura → operación → demo) y check:name. Corrige lo que falle.
+2. Ajusta playwright.config.ts para que las E2E de operación corran antes de demo.spec.ts y la base termine con la demo completa cargada.
+3. Reporta: resultado de cada comando, cobertura por carpeta, criterios de 01_SRS.md §5 y §5.1 con ✔/✘ y evidencia, y RF-M7 a RF-M12 con ✔/✘.
+4. Actualiza README.md (menú nuevo, roles y permisos), docs/06_PRUEBAS_Y_HITOS.md y docs/CHECKLIST_DEMO.md (cómo mostrar la operación en la demo sin afectar los hitos).
+Muéstrame el reporte antes del commit.
+```
+
+---
+
 ## Prompts útiles en cualquier momento
 
 **Cuando algo falla:**

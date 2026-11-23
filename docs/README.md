@@ -13,7 +13,9 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 | `02_ARQUITECTURA.md` | Stack, estructura de carpetas, flujo de datos, integración con Ollama, decisiones técnicas | Claude Code |
 | `03_REFACTORIZACION.md` | Inventario archivo por archivo del panel anterior: qué se conserva, qué se renombra y qué se elimina | Claude Code (fase 1) |
 | `04_BASE_DE_DATOS.md` | Modelo de datos completo, migración SQL, seguridad por fila (RLS), funciones y datos semilla | Claude Code (fase 2) |
-| `modulos/M1_...` a `modulos/M6_...` | Especificación detallada de cada módulo: pantallas, funciones, validaciones, errores y pruebas | Claude Code (fases 3 a 7) |
+| `04b_BASE_DE_DATOS_OPERACION.md` | Esquema de la operación: tablas, triggers, RLS, bucket `evidencias`, Realtime y capacidades nuevas | Claude Code (fase 10) |
+| `modulos/M1_...` a `modulos/M6_...` | Especificación detallada de cada módulo: pantallas, funciones, validaciones, errores y pruebas | Claude Code (fases 3 a 8) |
+| `modulos/M7_...` a `modulos/M12_...` | Módulos de operación: obras y equipo, incidencias, fotos, avance semanal, usuarios y roles, tiempo real | Claude Code (fases 11 a 16) |
 | `05_DATASET_PRUEBA.md` | Especificación exacta de los datos sintéticos: 3 obras, 2 CSV y 25 documentos | Equipo |
 | `06_PRUEBAS_Y_HITOS.md` | Cómo se comprueba cada hito, pruebas automáticas y guion de la demostración | Equipo y Claude Code |
 | `07_PROMPTS_CLAUDE_CODE.md` | Los prompts, en orden, que se le dan a Claude Code fase por fase | Equipo |
@@ -41,6 +43,14 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 | 7 | Asistente IA (preguntas con cita) | `modulos/M5_ASISTENTE_IA.md` | Hitos 2 y 3 |
 | 8 | Medición de tiempos y bitácora de uso | `modulos/M6_METRICAS.md` | Hito 2 |
 | 9 | Pruebas finales y ensayo de la demostración | `06_PRUEBAS_Y_HITOS.md` | Los 3 |
+| 10 | Base de datos y permisos de operación | `04b_BASE_DE_DATOS_OPERACION.md` | Operación |
+| 11 | Obras y equipo por obra | `modulos/M7_OBRAS_Y_EQUIPO.md` | Operación |
+| 12 | Incidencias operativas | `modulos/M8_INCIDENCIAS.md` | Operación |
+| 13 | Evidencia con fotos | `modulos/M9_EVIDENCIA_FOTOS.md` | Operación |
+| 14 | Avance semanal con fotos (nuevo) | `modulos/M10_AVANCE_SEMANAL.md` | Operación |
+| 15 | Usuarios, roles y configuración | `modulos/M11_USUARIOS_ROLES_CONFIG.md` | Operación |
+| 16 | Tiempo real y notificaciones | `modulos/M12_TIEMPO_REAL_NOTIFICACIONES.md` | Operación |
+| 17 | Regresión de operación y documentación | `01_SRS.md` §5.1 | Todos |
 
 ## Decisiones tomadas (resumen)
 
