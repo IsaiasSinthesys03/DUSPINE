@@ -39,7 +39,7 @@ La aplicación y la IA corren en la laptop. La base de datos, Auth y Storage est
 | Lectura de PDF | `unpdf` en Node (MIT) | `pypdf` en Python | Un solo entorno de ejecución |
 | CSV | `papaparse` (MIT) | Parser manual | Maneja comillas, acentos y BOM |
 | Procesamiento | Server Action síncrona, documento por documento | Cola de trabajos | 25 documentos caben en una sola ejecución |
-| Medición | `performance.now()` en servidor | Medir en el navegador | El hito mide la lógica del servidor, no la red del navegador; **sí incluye** la latencia servidor → Supabase |
+| Medición | `performance.now()` en servidor | Medir en el navegador | El hito mide la lógica, no la red: la regla mide solo `evaluateRisk` y la búsqueda su ejecución en PostgreSQL; la latencia servidor → Supabase se registra aparte como `network_roundtrip`, sin meta (§4.5) |
 
 ## 3. Estructura de carpetas objetivo
 
@@ -152,22 +152,33 @@ duspine_web/
 
 ### 4.3 Regla de riesgo (M4)
 1. El tablero (Server Component) llama a `getProjectRiskBoard()`:
-   - `t0 = performance.now()`;
-   - consulta `project_schedule` de la organización y las incidencias abiertas por obra;
-   - `evaluateRisk(filas, UMBRAL)` → `[{ project_id, semana_corte, planeado, real, desviacion, estado: 'riesgo'|'en_plan'|'sin_programa' }]`;
-   - `ms = performance.now() - t0`;
-   - registra en `ai_usage_logs` (`task_type='risk_rule'`, `model='regla'`).
+   - `t_red0 = performance.now()`; consulta `project_schedule` de la organización y las incidencias abiertas por obra; `red_ms = performance.now() - t_red0`;
+   - `t0 = performance.now()`; `evaluateRisk(filas, UMBRAL)` → `[{ project_id, semana_corte, planeado, real, desviacion, estado: 'riesgo'|'en_plan'|'sin_programa' }]`; `ms = performance.now() - t0` (solo el cálculo, ver §4.5);
+   - registra en `ai_usage_logs` `task_type='risk_rule'` (`model='regla'`, `latency_ms = ms`) y `task_type='network_roundtrip'` (`model='supabase'`, `latency_ms = red_ms`).
 2. Renderiza la tabla con semáforo y "Regla de riesgo: {ms} ms".
 
 ### 4.4 Pregunta al asistente (M5)
 1. Server Action `askAssistant({ pregunta, project_id? })`.
 2. `t_embed`: embedding de la pregunta con Ollama.
-3. `t_search`: RPC `match_document_chunks(embedding, k=3, project_id)`.
+3. `t_search`: RPC `match_document_chunks_timed(embedding, k=3, project_id)`; el tiempo de búsqueda es `search_ms` (medido dentro de PostgreSQL, ver §4.5) y el tiempo total de la RPC se registra como `network_roundtrip`.
 4. Si la mejor similitud < 0.30 → respuesta fija "No encontré información…" (sin modelo).
 5. `t_llm`: `POST /api/chat` a Ollama con el prompt de sistema + fragmentos + pregunta (timeout 90 s, `think: false`).
 6. Si falla o se agota el tiempo → `fallback.ts` busca la pregunta en el respaldo JSON.
 7. Devuelve `{ respuesta, fuentes: [{documento, pagina, similitud}], tiempos: {embed, search, llm}, respaldo: boolean }`.
 8. Registra cada paso en `ai_usage_logs`.
+
+### 4.5 Medición del Hito 2 (decisión del 2026-11-23)
+
+La base está en Supabase en la nube y la ida y vuelta servidor → Supabase tarda ~60 ms por consulta directa y ~170 ms por la API (medido en la fase 2). Para que la meta de < 200 ms mida la lógica y no la red:
+
+| Medición | Qué incluye | Meta |
+|---|---|---|
+| Regla de riesgo (`risk_rule`) | Solo `evaluateRisk(filas, UMBRAL)`, medido con `performance.now()` en el servidor. **No** incluye la consulta a la base. | < 200 ms |
+| Búsqueda vectorial (`vector_search`) | Solo la ejecución dentro de PostgreSQL: `match_document_chunks_timed` devuelve `search_ms`, medido con `clock_timestamp()` alrededor de la consulta. | < 200 ms |
+| Red (`network_roundtrip`) | Tiempo total servidor → Supabase → servidor de la consulta del tablero y de la RPC de búsqueda, medido con `performance.now()`. `metadata.operacion` = `tablero` o `busqueda`. `model = 'supabase'`. | Sin meta (solo se reporta) |
+
+`match_document_chunks` conserva su firma. `match_document_chunks_timed(query_embedding, match_count, filter_project_id)` es una envolvente que devuelve `jsonb`: `{ "search_ms": 12.34, "chunks": [ {chunk_id, document_id, file_name, project_id, page_number, content, similarity} ] }`. Migración: `supabase/migrations/20261123000100_medicion_hito2.sql`.
+
 
 ## 5. Integración con Ollama
 

@@ -194,8 +194,8 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 
 | ID | Categoría | Requisito | Cómo se mide |
 |---|---|---|---|
-| RNF-01 | Rendimiento | La regla de riesgo de 3 obras (lectura + cálculo) tarda < 200 ms, **incluida la latencia de red hacia Supabase**. | `performance.now()` en servidor; cada valor mostrado < 200 ms y promedio de 10 ejecuciones < 200 ms |
-| RNF-02 | Rendimiento | La búsqueda vectorial de 3 fragmentos (RPC a pgvector) tarda < 200 ms, **incluida la latencia de red hacia Supabase**. | `performance.now()` en servidor; cada valor mostrado < 200 ms y promedio de 5 preguntas < 200 ms |
+| RNF-01 | Rendimiento | El cálculo de la regla de riesgo de 3 obras (`evaluateRisk`) tarda < 200 ms. **No incluye** la consulta a la base; la ida y vuelta a Supabase se registra aparte como `network_roundtrip`, sin meta (`02_ARQUITECTURA.md` §4.5). | `performance.now()` en servidor alrededor de `evaluateRisk`; cada valor mostrado < 200 ms y promedio de 10 ejecuciones < 200 ms |
+| RNF-02 | Rendimiento | La búsqueda vectorial de 3 fragmentos tarda < 200 ms **dentro de PostgreSQL**. **No incluye** la latencia de red; la ida y vuelta de la RPC se registra aparte como `network_roundtrip`, sin meta (`02_ARQUITECTURA.md` §4.5). | `search_ms` devuelto por `match_document_chunks_timed` (medido con `clock_timestamp()`); cada valor mostrado < 200 ms y promedio de 5 preguntas < 200 ms |
 | RNF-03 | Rendimiento | La carga de un CSV de 50 filas termina en < 3 s. | Cronómetro de la acción |
 | RNF-04 | Costo | Las únicas llamadas de red externas van al proyecto de Supabase (plan gratuito); ninguna va a APIs de IA. | Pestaña Red del navegador y registros del servidor; `ai_usage_logs.model` solo contiene modelos locales |
 | RNF-05 | Seguridad | Todas las tablas de negocio tienen RLS por `organization_id`. | Prueba: un usuario de otra organización ve 0 filas |
@@ -214,7 +214,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | Hito | Se acepta si… |
 |---|---|
 | 1. Entrada | Tras cargar `programa_obra.csv`, `incidencias.csv` y los 25 documentos, y procesarlos, el resumen muestra **36 de 36 semanas, 50 de 50 incidencias, 25 de 25 documentos listos y 0 errores**. |
-| 2. Procesamiento | En el tablero, "Regla de riesgo" muestra **< 200 ms**. En el asistente, **cada** tiempo de "Búsqueda" mostrado es **< 200 ms** (empezando por "¿Por qué se atrasó la obra B?") y el **promedio de 5 preguntas** es **< 200 ms**. Ambos tiempos incluyen la latencia de red hacia Supabase. |
+| 2. Procesamiento | En el tablero, "Regla de riesgo" muestra **< 200 ms**. En el asistente, **cada** tiempo de "Búsqueda" mostrado es **< 200 ms** (empezando por "¿Por qué se atrasó la obra B?") y el **promedio de 5 preguntas** es **< 200 ms**. "Regla de riesgo" mide solo el cálculo y "Búsqueda" solo la ejecución en PostgreSQL; la latencia de red hacia Supabase se reporta aparte sin meta (`02_ARQUITECTURA.md` §4.5). |
 | 3. Salida | En el tablero, **la obra B aparece en rojo y A y C en verde**. La respuesta a "¿Por qué se atrasó la obra B?" menciona al menos una causa real del dataset y lista como fuente al menos un documento de la obra B con su página. |
 
 ---

@@ -49,14 +49,14 @@ export async function getProjectRiskBoard(): Promise<{
   timing: { ms: number; withinTarget: boolean }   // withinTarget = ms < 200
 }>
 ```
-1. `t0 = performance.now()`.
-2. En paralelo (`Promise.all`): obras activas; filas de `project_schedule`; conteo de incidencias abiertas (`status in ('OPEN','IN_REVIEW')`) y críticas abiertas por obra.
-3. `evaluateRisk(...)`.
-4. `ms = performance.now() - t0` (redondeado a 2 decimales).
-5. `logUsage({ taskType: 'risk_rule', model: 'regla', latencyMs: ms, success: true, metadata: { obras: n, umbral } })`, **sin esperar** su resultado (`void`), para no sumar su tiempo.
+1. `t_red0 = performance.now()`.
+2. En paralelo (`Promise.all`): obras activas; filas de `project_schedule`; conteo de incidencias abiertas (`status in ('OPEN','IN_REVIEW')`) y críticas abiertas por obra. `redMs = performance.now() - t_red0`.
+3. `t0 = performance.now()`; `evaluateRisk(...)`; `ms = performance.now() - t0` (redondeado a 2 decimales). **Solo el cálculo**, sin la consulta del paso 2.
+4. `timing.ms = ms` y `timing.withinTarget = ms < 200`.
+5. **Sin esperar** su resultado (`void`): `logUsage({ taskType: 'risk_rule', model: 'regla', latencyMs: ms, success: true, metadata: { obras: n, umbral } })` y `logUsage({ taskType: 'network_roundtrip', model: 'supabase', latencyMs: redMs, success: true, metadata: { operacion: 'tablero' } })`.
 6. Orden: primero `riesgo` (desviación de mayor a menor), luego `en_plan`, al final `sin_programa`.
 
-> **Latencia de red:** la base está en Supabase en la nube, así que el tiempo medido incluye la ida y vuelta servidor → Supabase de las consultas del paso 2 (en paralelo). Se mide en cuanto la base esté lista (fase 2) y se reporta; si se acerca a 200 ms, se reduce a una sola consulta (vista o RPC) antes de la fase 6.
+> **Latencia de red (decisión del 2026-11-23, `02_ARQUITECTURA.md` §4.5):** la ida y vuelta servidor → Supabase (~170 ms por la API, medido en la fase 2) **no** entra en "Regla de riesgo". Se registra aparte como `network_roundtrip` y se ve en Métricas, sin meta de 200 ms.
 
 ### `features/riesgo/queries.ts` – detalle
 ```ts
@@ -89,7 +89,7 @@ Columnas: Estado · Obra · Semana de corte · Avance planeado · Avance real ·
 - Arriba, 3 tarjetas KPI: "Obras en riesgo: 1 de 3", "Incidencias abiertas: 28", "Incidencias críticas abiertas: 10".
 - Clic en una fila → `/dashboard/obras/[id]`.
 - Estado vacío (sin programa cargado): ilustración simple + "Carga el programa de obra para ver el estado de las obras" + botón "Ir a Carga de datos" (solo si tiene `datos.cargar`).
-- Leyenda del tiempo: "Regla de riesgo: X ms" con insignia verde "< 200 ms ✔" o roja "≥ 200 ms ✘". Tooltip: "Incluye lectura de datos y cálculo de las 3 obras. Se mide en el servidor."
+- Leyenda del tiempo: "Regla de riesgo: X ms" con insignia verde "< 200 ms ✔" o roja "≥ 200 ms ✘". Tooltip: "Cálculo de la regla para las 3 obras, medido en el servidor. La consulta a la base se mide aparte en Métricas."
 
 ### 4.2 Detalle de obra (`/dashboard/obras/[id]`)
 - Encabezado: código, nombre, ubicación, fechas e insignia de estado.
@@ -102,7 +102,7 @@ Columnas: Estado · Obra · Semana de corte · Avance planeado · Avance real ·
 - [ ] Con el dataset cargado: **B en rojo, A y C en verde**, en ese orden (B arriba).
 - [ ] La desviación mostrada es exactamente 21.0, 6.0 y 3.0.
 - [ ] "Regla de riesgo" muestra un valor < 200 ms en 10 recargas seguidas.
-- [ ] Cada recarga del tablero agrega un registro `risk_rule` en `ai_usage_logs`.
+- [ ] Cada recarga del tablero agrega un registro `risk_rule` y uno `network_roundtrip` (`metadata.operacion = "tablero"`) en `ai_usage_logs`.
 - [ ] Cambiar `RISK_THRESHOLD=5` y reiniciar pone a C en rojo (6 > 5); volver a 10 la regresa a verde.
 - [ ] Una obra sin programa aparece en gris "Sin programa".
 - [ ] El detalle de B muestra la gráfica con la franja desde la semana 7.

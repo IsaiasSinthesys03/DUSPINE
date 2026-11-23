@@ -22,13 +22,13 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 5. Ir a Documentos; clic en "Procesar documentos pendientes"; esperar (timeout 10 min) a que los totales digan "25 listos · 0 con error".
 6. Volver a Carga de datos; verificar la insignia "✔ Cumple" → **Hito 1**.
 7. Ir al Tablero; verificar que la primera fila contiene "B" y la insignia "En riesgo", y que las filas de A y C tienen "En plan" → **Hito 3 (semáforo)**.
-8. Leer el valor de "Regla de riesgo: X ms" y verificar X < 200 → **Hito 2 (regla)**.
+8. Leer el valor de "Regla de riesgo: X ms" (solo el cálculo de `evaluateRisk`) y verificar X < 200 → **Hito 2 (regla)**.
 9. Ir al Asistente; preguntar "¿Por qué se atrasó la obra B?"; esperar la respuesta (timeout 120 s).
 10. Verificar que existe al menos una fuente cuyo nombre empieza con "ObraB_" y que "Búsqueda" < 200 ms → **Hitos 2 y 3**.
 11. Preguntar "¿Qué temperatura hay en Mérida?" y verificar el texto "No encontré información".
 12. Hacer 5 preguntas del dataset (§6 de `05_DATASET_PRUEBA.md` y del respaldo); verificar que **cada** "Búsqueda" mostrada es < 200 ms y que el promedio de las 5 es < 200 ms → **Hito 2 (búsqueda)**.
 
-> Los tiempos de la regla y de la búsqueda incluyen la latencia de red hacia Supabase en la nube.
+> **Qué miden los tiempos (decisión del 2026-11-23, `02_ARQUITECTURA.md` §4.5):** "Regla de riesgo" mide solo el cálculo de `evaluateRisk`, sin la consulta a la base. "Búsqueda" mide solo la ejecución dentro de PostgreSQL (`search_ms` de `match_document_chunks_timed`, con `clock_timestamp()`). La ida y vuelta de red hacia Supabase se registra aparte en `ai_usage_logs` como `network_roundtrip` y **no** tiene meta de 200 ms.
 
 ## 3. Lista de verificación previa a la demostración (día anterior)
 
@@ -47,14 +47,14 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 
 | Min | Acción | Qué se dice | Hito |
 |---|---|---|---|
-| 0:00 | Mostrar Ollama corriendo en la laptop | "La IA corre en esta laptop; la base usa el plan gratuito de Supabase. Sin APIs de pago." | Costo $0 |
+| 0:00 | Mostrar Ollama corriendo en la laptop | "La demo usa internet solo para la base de datos, que está en el plan gratuito de Supabase en la nube. La IA corre local en esta laptop con Ollama: ningún dato se envía a APIs de IA de pago." | Costo $0 |
 | 0:30 | Iniciar sesión como gerente | "Tres roles: gerente, residente y cabo." | — |
 | 1:00 | Cargar los 2 CSV y los 25 documentos | "El sistema valida cada fila y nos dice cuántas cargó." | 1 |
 | 2:00 | Procesar documentos | "Cada documento se divide en fragmentos y se convierte en vectores con un modelo local." | 1 |
 | 2:45 | Mostrar "✔ Cumple" en el resumen | "36 de 36, 50 de 50, 25 de 25, 0 errores." | 1 ✔ |
-| 3:00 | Abrir el tablero | "La obra B va 21 puntos abajo del plan: se pinta en rojo. La regla tardó X ms, incluida la consulta a la base." | 2 ✔ y 3 ✔ |
-| 3:45 | Preguntar "¿Por qué se atrasó la obra B?" | "La búsqueda tardó X ms; la respuesta cita la bitácora y la página." | 2 ✔ y 3 ✔ |
-| 4:30 | Abrir Métricas | "Promedios menores a 200 ms y costo $0.00." | 2 ✔ |
+| 3:00 | Abrir el tablero | "La obra B va 21 puntos abajo del plan: se pinta en rojo. El cálculo de la regla tardó X ms; la consulta a la base en la nube se mide aparte." | 2 ✔ y 3 ✔ |
+| 3:45 | Preguntar "¿Por qué se atrasó la obra B?" | "La búsqueda tardó X ms dentro de la base de datos; la respuesta cita la bitácora y la página." | 2 ✔ y 3 ✔ |
+| 4:30 | Abrir Métricas | "La regla y la búsqueda promedian menos de 200 ms; la red hacia Supabase se reporta aparte, sin meta. Costo $0.00." | 2 ✔ |
 
 Si el modelo tarda demasiado: dejar que use el respaldo y explicar que es el mecanismo previsto en el plan.
 

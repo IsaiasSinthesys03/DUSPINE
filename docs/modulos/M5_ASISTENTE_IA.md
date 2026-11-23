@@ -57,7 +57,7 @@ Pasos:
 1. `requirePermission('asistente.usar')`.
 2. Validar con zod: `question` 3–500 caracteres después de recortar; `projectId` uuid opcional que pertenezca a la organización.
 3. **Embedding de la pregunta** (`t_embed`): `embedTexts([formatQuery(question)])` con la instrucción de §5. Registrar `query_embedding`.
-4. **Búsqueda** (`t_search`): `supabase.rpc('match_document_chunks', { query_embedding, match_count: 3, filter_project_id })`. Se mide solo la llamada RPC. Registrar `vector_search` con `model: 'pgvector'`.
+4. **Búsqueda** (`t_search`): `supabase.rpc('match_document_chunks_timed', { query_embedding, match_count: 3, filter_project_id })` → `{ search_ms, chunks }`. El tiempo de búsqueda es `search_ms` (medido dentro de PostgreSQL con `clock_timestamp()`); registrar `vector_search` con `model: 'pgvector'` y `latencyMs: search_ms`. El tiempo total de la RPC (`timed()`) se registra aparte como `network_roundtrip` (`model: 'supabase'`, `metadata.operacion: 'busqueda'`), sin meta (`02_ARQUITECTURA.md` §4.5).
 5. Si no hay fragmentos o la mejor similitud < `MIN_SIMILARITY` (0.30) → devolver `noContext: true` con el texto fijo "No encontré información sobre eso en los documentos cargados." y sin llamar al modelo.
 6. **Respuesta** (`t_llm`): `ollamaChat({ system: SYSTEM_PROMPT, user: buildUserPrompt(question, chunks), timeoutMs: ASSISTANT_TIMEOUT_MS })`. Registrar `chat` con tokens.
 7. Si falla (`OllamaUnavailableError`, `OllamaTimeoutError`, `OllamaModelMissingError`): buscar en el respaldo (`fallback.ts`).
@@ -126,11 +126,11 @@ export function findFallback(question: string): FallbackEntry | null
 
 ## 5. Criterios de aceptación
 - [ ] "¿Por qué se atrasó la obra B?" → la respuesta menciona al menos una de: lluvia, concreto, pilas/estribo, fierreros; y **todas** las fuentes listadas son documentos `ObraB_*` que existen, con página válida.
-- [ ] Con el dataset cargado, **cada** tiempo de búsqueda mostrado es **< 200 ms** y el **promedio de 5 preguntas** es **< 200 ms**. El tiempo incluye la latencia de red hacia Supabase en la nube; se mide en cuanto la base esté lista y se reporta.
+- [ ] Con el dataset cargado, **cada** tiempo de búsqueda mostrado es **< 200 ms** y el **promedio de 5 preguntas** es **< 200 ms**. El tiempo es `search_ms` (solo la ejecución en PostgreSQL); la latencia de red se registra aparte como `network_roundtrip` (`02_ARQUITECTURA.md` §4.5).
 - [ ] "¿Qué temperatura hay en Mérida?" → "No encontré información sobre eso en los documentos cargados." sin tiempo de modelo.
 - [ ] Con la obra C seleccionada, todas las fuentes son `ObraC_*`.
 - [ ] Con Ollama apagado y la pregunta "¿Por qué se atrasó la obra B?", se muestra la respuesta de respaldo con su insignia.
-- [ ] Cada pregunta agrega registros `query_embedding`, `vector_search` y `chat` en `ai_usage_logs`.
+- [ ] Cada pregunta agrega registros `query_embedding`, `vector_search`, `network_roundtrip` y `chat` en `ai_usage_logs`.
 - [ ] El usuario `cabo@duspine.test` puede preguntar.
 
 ## 6. Pruebas

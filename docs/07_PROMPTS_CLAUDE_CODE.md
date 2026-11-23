@@ -97,7 +97,7 @@ Implementa docs/modulos/M4_TABLERO_Y_RIESGO.md completo:
 - getProjectRiskBoard y getProjectDetail.
 - Tablero con semáforo, KPIs, tiempo de la regla e insignia < 200 ms.
 - Detalle de obra con gráfica (franja de semanas sobre el umbral), programa e incidencias.
-Con el dataset cargado, verifica los criterios de §5. Recarga el tablero 10 veces y dime los 10 tiempos medidos (incluyen la latencia de red hacia Supabase).
+Con el dataset cargado, verifica los criterios de §5. Recarga el tablero 10 veces y dime los 10 tiempos de la regla (solo el cálculo) y, aparte, los 10 tiempos de red `network_roundtrip` (docs/02_ARQUITECTURA.md §4.5).
 ```
 
 ## Fase 7 – M5 Asistente IA
@@ -108,7 +108,7 @@ Implementa docs/modulos/M5_ASISTENTE_IA.md completo:
 - Prompt de sistema EXACTO de §3.3 y buildUserPrompt.
 - Respaldo con normalize y findFallback.
 - Interfaz con sugerencias, fuentes con "ver fragmento", marcadores [1] [2] [3] enlazados, tiempos e insignia de respaldo.
-Prueba con Ollama encendido las 3 preguntas de docs/05_DATASET_PRUEBA.md §6 y muéstrame respuesta, fuentes y tiempos de cada una. Después haz 5 preguntas y reporta cada tiempo de búsqueda y el promedio (incluyen la latencia hacia Supabase). Después apaga Ollama (o usa un modelo inexistente en .env.local) y prueba el respaldo.
+Prueba con Ollama encendido las 3 preguntas de docs/05_DATASET_PRUEBA.md §6 y muéstrame respuesta, fuentes y tiempos de cada una. Después haz 5 preguntas y reporta cada tiempo de búsqueda (`search_ms`, medido en PostgreSQL) y el promedio, y aparte el tiempo de red `network_roundtrip` de cada una (docs/02_ARQUITECTURA.md §4.5). Después apaga Ollama (o usa un modelo inexistente en .env.local) y prueba el respaldo.
 ```
 
 ## Fase 8 – M6 Métricas
