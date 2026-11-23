@@ -1,0 +1,119 @@
+# CLAUDE.md – Duspine (panel web, prototipo PoC)
+
+> Este archivo va en la raíz de `duspine_web/`. Léelo completo al empezar cada sesión. La especificación detallada está en `docs/`.
+
+## 1. Qué es Duspine
+
+Duspine es una plataforma SaaS para constructoras en México. Tiene una app móvil para reportar incidencias en obra y un **panel web administrativo** para la gerencia. Su capa de IA:
+
+1. Lee los documentos de cada obra (bitácoras, reportes semanales, contratos).
+2. Responde preguntas **citando el documento y la página** de donde sale la respuesta.
+3. Compara el avance real contra el planeado y marca las obras en riesgo.
+4. Redacta reportes de avance (fuera del alcance de este prototipo).
+
+El cliente ancla y fuente de datos de referencia es la constructora **CICSA**. En el prototipo **no se usan datos reales de CICSA**: todo es sintético.
+
+## 2. Qué estamos construyendo ahora
+
+El **prototipo frugal (PoC)** del panel web, para demostrar en clase 3 hitos:
+
+| Hito | Qué demuestra | Condición binaria |
+|---|---|---|
+| 1. Entrada | Carga de datos estructurados y documentos | 50/50 incidencias, 36/36 semanas, 25/25 documentos, 0 errores |
+| 2. Procesamiento | La lógica corre rápido en local | Regla de riesgo < 200 ms y búsqueda de fragmentos < 200 ms, medidas y mostradas en pantalla |
+| 3. Salida | La interfaz reacciona | Obra B en rojo, A y C en verde; el chat responde citando documento y página reales |
+
+Restricciones **no negociables**:
+
+- **Costo $0.00 MXN.** Prohibido usar APIs de IA de pago o capas gratuitas en la nube (OpenAI, Anthropic, Gemini, Hugging Face Inference, etc.).
+- **Todo en localhost:** Next.js en `:3000`, Supabase local en `:54321`/`:54322`, Ollama en `:11434`. La demo se hace **sin internet**.
+- **Solo el panel web.** No tocar ni crear la app móvil.
+
+## 3. Regla de nombre (muy importante)
+
+El proyecto se llamaba antes de otra forma. **El nombre anterior no puede aparecer en ningún archivo, texto, comentario, variable, título, metadato, nombre de paquete ni commit.** Todo se llama **Duspine**. La lista exacta de lugares a corregir está en `docs/03_REFACTORIZACION.md`. Antes de cada commit ejecuta:
+
+```bash
+npm run check:name   # debe imprimir 0 coincidencias
+```
+
+## 4. Stack
+
+| Capa | Tecnología |
+|---|---|
+| Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript estricto |
+| UI | Tailwind CSS v4, shadcn/ui (Radix), lucide-react, sonner (toasts), recharts |
+| Formularios y validación | react-hook-form + zod |
+| Datos | Supabase local (PostgreSQL 15+ con pgvector), `@supabase/ssr` |
+| IA | Ollama local: `qwen3:4b` (chat), `qwen3-embedding:0.6b` (embeddings, 1024 dimensiones) |
+| Lectura de archivos | `unpdf` (PDF), `papaparse` (CSV) |
+| Pruebas | Vitest (unitarias), Playwright (flujo de la demo) |
+
+## 5. Comandos
+
+```bash
+supabase start              # levanta la base local (requiere Docker)
+supabase db reset           # aplica migraciones y seed desde cero
+npm run gen-types           # regenera src/types/supabase.ts desde la base local
+npm run dev                 # panel en http://localhost:3000
+npm run test                # Vitest
+npm run test:e2e            # Playwright (flujo de la demo)
+npm run check:name          # verifica que no exista el nombre anterior
+ollama serve                # servidor de modelos (si no corre como servicio)
+ollama pull qwen3:4b
+ollama pull qwen3-embedding:0.6b
+```
+
+Usuarios semilla (contraseña `Duspine2026!` para los tres):
+
+| Correo | Rol |
+|---|---|
+| gerente@duspine.test | Gerente (todos los permisos) |
+| residente@duspine.test | Residente (carga datos y pregunta) |
+| cabo@duspine.test | Cabo (solo consulta) |
+
+## 6. Mapa del código (estado objetivo)
+
+```text
+src/
+├── app/
+│   ├── login/                      # acceso
+│   ├── dashboard/
+│   │   ├── page.tsx                # Tablero de obras con semáforo (M4)
+│   │   ├── carga/page.tsx          # Carga de datos (M2)
+│   │   ├── documentos/page.tsx     # Documentos y su procesamiento (M3)
+│   │   ├── asistente/page.tsx      # Chat con citas (M5)
+│   │   ├── metricas/page.tsx       # Tiempos y bitácora de uso (M6)
+│   │   └── obras/[id]/page.tsx     # Detalle de obra: curva planeado vs real + incidencias
+│   └── api/                        # solo si un Server Action no alcanza (p. ej. streaming del chat)
+├── features/                       # lógica por módulo
+│   ├── carga/        (parsers, validaciones zod, acciones)
+│   ├── documentos/   (extracción, fragmentación, embeddings)
+│   ├── riesgo/       (regla de riesgo, pura y testeable)
+│   ├── asistente/    (búsqueda, prompt, respuesta, respaldo JSON)
+│   └── metricas/     (medición de tiempos, registro de uso)
+├── lib/
+│   ├── supabase/     (server.ts, client.ts, admin.ts)
+│   ├── ollama.ts     (cliente HTTP a localhost:11434)
+│   └── timing.ts     (medición con performance.now())
+├── components/ui/    # shadcn, se conserva
+└── types/supabase.ts # generado, no editar a mano
+```
+
+## 7. Convenciones
+
+- **Idioma:** toda la interfaz, mensajes de error y comentarios en **español de México**. Nombres de variables y funciones en inglés (`evaluateRisk`, `parseIncidentsCsv`).
+- **Datos:** el acceso a la base va en Server Components o Server Actions con el cliente de `lib/supabase/server.ts`. El cliente `admin` (service role) solo se usa en código de servidor para el procesamiento de documentos; nunca se importa en un componente de cliente.
+- **Seguridad:** toda tabla nueva tiene `organization_id` y RLS activada. Nunca desactives RLS para "que funcione".
+- **Validación:** todo dato que entra (CSV, formularios, preguntas) se valida con zod antes de tocar la base.
+- **Lógica pura y testeable:** la regla de riesgo, los parsers de CSV y el fragmentador de texto son funciones puras en `features/*` con pruebas en Vitest.
+- **Sin adjetivos en la UI:** los mensajes dicen números ("Se cargaron 50 de 50 incidencias") en lugar de "¡Carga exitosa!".
+- **Commits:** en español, formato `tipo(módulo): descripción` (p. ej. `feat(carga): validar programa de obra`).
+- **No inventes datos de negocio.** Si algo no está en `docs/`, pregunta antes de decidir.
+
+## 8. Cómo trabajar
+
+1. Lee el documento del módulo en `docs/modulos/` antes de escribir código.
+2. Implementa en el orden de `docs/07_PROMPTS_CLAUDE_CODE.md`.
+3. Al terminar cada módulo, ejecuta sus pruebas y los criterios de aceptación del documento, y reporta cuáles pasan.
+4. Si un requisito es ambiguo o contradice otro documento, **detente y pregunta**. Orden de prioridad: `01_SRS.md` > documento del módulo > `02_ARQUITECTURA.md` > este archivo.
