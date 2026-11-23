@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 // M1 – Acceso y navegación (docs/modulos/M1_ACCESO_Y_NAVEGACION.md §6 y §7)
 const PASSWORD = 'Duspine2026!'
-const ALL_ITEMS = ['Tablero', 'Carga de datos', 'Documentos', 'Asistente IA', 'Métricas']
+const ALL_ITEMS = ['Tablero', 'Obras', 'Carga de datos', 'Documentos', 'Asistente IA', 'Métricas']
 
 async function login(page: Page, email: string, password = PASSWORD) {
   await page.getByLabel('Correo electrónico').fill(email)
@@ -20,7 +20,7 @@ async function menuItems(page: Page) {
 const USERS = [
   { email: 'gerente@duspine.test', items: ALL_ITEMS, role: 'Gerente' },
   { email: 'residente@duspine.test', items: ALL_ITEMS, role: 'Residente' },
-  { email: 'cabo@duspine.test', items: ['Tablero', 'Asistente IA'], role: 'Cabo' },
+  { email: 'cabo@duspine.test', items: ['Tablero', 'Obras', 'Asistente IA'], role: 'Cabo' },
 ]
 
 for (const u of USERS) {

@@ -116,6 +116,9 @@ export type ProjectDetail = {
     location: string | null
     startDate: string | null
     endDate: string | null
+    phase: string | null
+    contingencyBudget: number
+    isActive: boolean
   }
   schedule: { week: number; weekStart: string; planned: number; actual: number | null; deviation: number | null }[]
   risk: RiskResult
@@ -129,6 +132,7 @@ export type ProjectDetail = {
     status: string
     title: string
     estimatedCost: number
+    actualCost: number | null
   }[]
 }
 
@@ -145,7 +149,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
   const [project, schedule, incidents] = await Promise.all([
     supabase
       .from('projects')
-      .select('id, code, name, location, start_date, end_date')
+      .select('id, code, name, location, start_date, end_date, phase, contingency_budget, is_active')
       .eq('organization_id', org)
       .eq('id', projectId)
       .maybeSingle(),
@@ -157,7 +161,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       .order('week'),
     supabase
       .from('incidents')
-      .select('id, folio, occurred_on, category, priority, status, title, estimated_cost')
+      .select('id, folio, occurred_on, category, priority, status, title, estimated_cost, actual_cost')
       .eq('organization_id', org)
       .eq('project_id', projectId)
       .order('occurred_on', { ascending: false })
@@ -193,6 +197,9 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       location: project.data.location,
       startDate: project.data.start_date,
       endDate: project.data.end_date,
+      phase: project.data.phase,
+      contingencyBudget: Number(project.data.contingency_budget),
+      isActive: project.data.is_active,
     },
     schedule: rows,
     risk,
@@ -206,6 +213,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       status: i.status,
       title: i.title,
       estimatedCost: Number(i.estimated_cost),
+      actualCost: i.actual_cost === null ? null : Number(i.actual_cost),
     })),
   }
 })

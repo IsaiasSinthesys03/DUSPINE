@@ -1,6 +1,6 @@
 "use client"
 
-import { Bot, FileText, Gauge, LayoutDashboard, Upload, type LucideIcon } from "lucide-react"
+import { Bot, Building2, FileText, Gauge, LayoutDashboard, Upload, type LucideIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 
@@ -14,6 +14,7 @@ import {
 // Ítems del menú (M1) con el permiso que requiere cada uno
 const NAV_ITEMS: { title: string; url: string; icon: LucideIcon; capability: string }[] = [
   { title: "Tablero", url: "/dashboard", icon: LayoutDashboard, capability: "obras.ver" },
+  { title: "Obras", url: "/dashboard/obras", icon: Building2, capability: "obras.ver" },
   { title: "Carga de datos", url: "/dashboard/carga", icon: Upload, capability: "datos.cargar" },
   { title: "Documentos", url: "/dashboard/documentos", icon: FileText, capability: "documentos.procesar" },
   { title: "Asistente IA", url: "/dashboard/asistente", icon: Bot, capability: "asistente.usar" },
@@ -34,7 +35,7 @@ export function NavMain({ capabilities }: { capabilities: string[] }) {
               tooltip={item.title}
               isActive={
                 item.url === "/dashboard"
-                  ? pathname === "/dashboard" || pathname.startsWith("/dashboard/obras")
+                  ? pathname === "/dashboard"
                   : pathname === item.url || pathname.startsWith(item.url + "/")
               }
             >

@@ -22,7 +22,9 @@ export default defineConfig({
   projects: [
     { name: 'datos', testMatch: /(carga|documentos)\.spec\.ts$/ },
     { name: 'lectura', testMatch: /(acceso|tablero|asistente|metricas)\.spec\.ts$/, dependencies: ['datos'] },
-    { name: 'demo', testMatch: /demo\.spec\.ts$/, dependencies: ['lectura'] },
+    // Operación (Fases 11–16): usan datos temporales que borran al terminar
+    { name: 'operacion', testMatch: /obras\.spec\.ts$/, dependencies: ['lectura'] },
+    { name: 'demo', testMatch: /demo\.spec\.ts$/, dependencies: ['operacion'] },
   ],
   webServer: {
     command: 'npm run dev',
