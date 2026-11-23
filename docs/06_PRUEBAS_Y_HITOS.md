@@ -36,7 +36,7 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 - [ ] Internet estable (la base está en Supabase en la nube) y un hotspot de respaldo.
 - [ ] El proyecto de Supabase está activo (el plan gratuito lo pausa tras 7 días sin uso).
 - [ ] `npm run db:backup` antes de reiniciar datos.
-- [ ] `ollama list` muestra `qwen3:4b` (o `qwen3:1.7b`) y `qwen3-embedding:0.6b`.
+- [ ] `ollama list` muestra `qwen3:1.7b` y `qwen3-embedding:0.6b`.
 - [ ] Calentar los modelos: una pregunta cualquiera en el asistente 5 minutos antes (la primera llamada carga el modelo en memoria y tarda más).
 - [ ] "Reiniciar datos de demostración" para empezar sin programa, incidencias ni documentos.
 - [ ] Probar la demo completa una vez con la misma red que se usará en clase.
@@ -57,6 +57,18 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 | 4:30 | Abrir Métricas | "La regla y la búsqueda promedian menos de 200 ms; la red hacia Supabase se reporta aparte, sin meta. Costo $0.00." | 2 ✔ |
 
 Si el modelo tarda demasiado: dejar que use el respaldo y explicar que es el mecanismo previsto en el plan.
+
+### 4.1 Cambiar al modelo alterno (qwen3:4b-instruct-2507)
+
+`qwen3:4b-instruct-2507-q4_K_M` queda instalado como alterno: redacta mejor, pero tarda 2–3 veces más en CPU (35–37 s frente a 14–15 s en la comparación de la Fase 7). Úsalo solo si `qwen3:1.7b` da respuestas incorrectas o falla.
+
+1. Verifica que esté instalado: `ollama list` debe mostrar `qwen3:4b-instruct-2507-q4_K_M`. Si no aparece: `ollama pull qwen3:4b-instruct-2507-q4_K_M`.
+2. En `.env.local` cambia `OLLAMA_CHAT_MODEL=qwen3:1.7b` por `OLLAMA_CHAT_MODEL=qwen3:4b-instruct-2507-q4_K_M`.
+3. Reinicia `npm run dev` (las variables se leen al arrancar).
+4. Calienta el modelo con una pregunta y espera a que responda (la primera carga tarda más).
+5. No hay que tocar el código: `thinkParamFor` no envía `think` a las variantes instruct, y `num_predict`, `keep_alive` y el prompt son los mismos.
+
+Para volver, restaura `OLLAMA_CHAT_MODEL=qwen3:1.7b` y reinicia `npm run dev`. No uses la etiqueta `qwen3:4b` sola: es la variante *thinking*, que siempre razona y tarda más de 90 s.
 
 ## 5. Evidencias para el reporte
 - Captura del resumen del Hito 1 con "✔ Cumple".

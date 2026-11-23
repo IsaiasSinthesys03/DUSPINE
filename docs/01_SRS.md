@@ -99,7 +99,7 @@ Permisos (se guardan como arreglo de texto en `roles.capabilities`):
 | Red | Requerida para conectarse a Supabase; la IA no usa red externa |
 
 ### 2.4 Supuestos y dependencias
-- Ollama está instalado y los modelos `qwen3:4b` (o `qwen3:1.7b`) y `qwen3-embedding:0.6b` ya están descargados antes de la demo.
+- Ollama está instalado y los modelos `qwen3:1.7b` y `qwen3-embedding:0.6b` ya están descargados antes de la demo.
 - Los datos de prueba siguen exactamente `05_DATASET_PRUEBA.md`.
 - El proyecto de Supabase existe, no está pausado y sus credenciales están en `.env.local`.
 - Una sola organización existe en el prototipo ("Constructora Demo Duspine"), pero el sistema debe seguir aislando datos por organización.
@@ -171,7 +171,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 |---|---|---|
 | RF-M5-01 | La página "Asistente IA" tiene un campo de pregunta (máximo 500 caracteres), un selector opcional de obra y un botón "Preguntar". | A |
 | RF-M5-02 | Al preguntar, el sistema genera el embedding de la pregunta y busca los **3 fragmentos más parecidos** (similitud coseno) de la organización, filtrando por obra si se eligió. | A |
-| RF-M5-03 | Los fragmentos se envían a Ollama (`qwen3:4b`) con el prompt de sistema de `modulos/M5_ASISTENTE_IA.md`. El modelo debe responder solo con esa información. | A |
+| RF-M5-03 | Los fragmentos se envían a Ollama (`qwen3:1.7b`) con el prompt de sistema de `modulos/M5_ASISTENTE_IA.md`. El modelo debe responder solo con esa información. | A |
 | RF-M5-04 | La respuesta se muestra con sus **fuentes** debajo: nombre del documento y página de cada fragmento usado. Las fuentes salen de los fragmentos recuperados, **nunca** del texto del modelo. | A |
 | RF-M5-05 | Se muestran los tiempos: "Embedding de la pregunta: X ms · Búsqueda: Y ms · Respuesta del modelo: Z ms". | A |
 | RF-M5-06 | Si ningún fragmento supera similitud 0.30, se responde "No encontré información sobre eso en los documentos cargados" sin llamar al modelo. | A |

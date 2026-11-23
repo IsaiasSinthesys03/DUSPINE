@@ -44,7 +44,7 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 ## Decisiones tomadas (resumen)
 
 - **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui + Supabase en la nube, plan gratuito (PostgreSQL + pgvector). Sin Docker ni Supabase CLI: las migraciones se aplican con `pg` (`npm run db:migrate`).
-- **IA local con Ollama:** `qwen3:4b` responde (`qwen3:1.7b` en laptops de 8 GB); `qwen3-embedding:0.6b` genera los embeddings (alternativa: `bge-m3`). Ambos modelos de embeddings producen vectores de **1024 dimensiones**.
+- **IA local con Ollama:** `qwen3:1.7b` responde con `think: false` (alterno: `qwen3:4b-instruct-2507-q4_K_M`, más lento); `qwen3-embedding:0.6b` genera los embeddings (alternativa: `bge-m3`). Ambos modelos de embeddings producen vectores de **1024 dimensiones**.
 - **Sin APIs de IA de pago ni capas gratuitas de IA en la nube.** Los modelos corren en `localhost` con Ollama; solo la base de datos está en la nube.
 - **Sin app móvil en el prototipo.** Solo el panel web.
 - **Lectura de PDF en Node (`unpdf`)** en lugar de un script de Python, para tener un solo entorno de ejecución.

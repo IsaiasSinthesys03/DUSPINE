@@ -12,7 +12,7 @@ La aplicación y la IA corren en la laptop. La base de datos, Auth y Storage est
 │                 │                                                  │
 │                 ├──► Ollama (localhost:11434)                      │
 │                 │      ├─ qwen3-embedding:0.6b → 1024 dims         │
-│                 │      └─ qwen3:4b             → respuestas        │
+│                 │      └─ qwen3:1.7b           → respuestas        │
 │                 │                                                  │
 │  scripts/*.mjs ─┤  (db:migrate, db:seed, db:backup vía DATABASE_URL)│
 └─────────────────┼──────────────────────────────────────────────────┘
@@ -32,8 +32,8 @@ La aplicación y la IA corren en la laptop. La base de datos, Auth y Storage est
 | Base de datos | Supabase en la nube (plan gratuito) con pgvector | Supabase local con Docker, SQLite / ChromaDB | Sin Docker en la laptop; es la misma base que usará producción; RLS, Auth y Storage incluidos; costo $0 |
 | Migraciones | `scripts/db-migrate.mjs` con `pg` y tabla `schema_migrations` | Supabase CLI | No requiere instalar la CLI; control explícito y transaccional |
 | Usuarios semilla | `scripts/seed.mjs` con `auth.admin.createUser` (supabase-js) | `INSERT` directo en `auth.users` | Es la vía soportada por Supabase en la nube y no depende de columnas internas de `auth` |
-| Modelo de chat | `qwen3:4b` en Ollama (Apache 2.0) | Gemini free tier, GPT-5 mini | Costo $0, corre local, coherente con la vuelta técnica |
-| Modelo chico | `qwen3:1.7b` | — | Para laptops de 8 GB de RAM |
+| Modelo de chat | `qwen3:1.7b` en Ollama con `think: false` (Apache 2.0) | Gemini free tier, GPT-5 mini | Costo $0, corre local, coherente con la vuelta técnica |
+| Modelo alterno | `qwen3:4b-instruct-2507-q4_K_M` (Qwen3-4B-Instruct-2507, sin `think`) | — | Respuestas algo más precisas, pero ~35 s por respuesta en una laptop sin GPU |
 | Embeddings | `qwen3-embedding:0.6b` (1024 dims) | `all-MiniLM-L6-v2` | Multilingüe; el MiniLM funciona mal en español |
 | Respaldo de embeddings | `bge-m3` (1024 dims, MIT) | — | Mismo tamaño de vector: no cambia el esquema |
 | Lectura de PDF | `unpdf` en Node (MIT) | `pypdf` en Python | Un solo entorno de ejecución |
@@ -162,7 +162,7 @@ duspine_web/
 2. `t_embed`: embedding de la pregunta con Ollama.
 3. `t_search`: RPC `match_document_chunks_timed(embedding, k=3, project_id)`; el tiempo de búsqueda es `search_ms` (medido dentro de PostgreSQL, ver §4.5) y el tiempo total de la RPC se registra como `network_roundtrip`.
 4. Si la mejor similitud < 0.30 → respuesta fija "No encontré información…" (sin modelo).
-5. `t_llm`: `POST /api/chat` a Ollama con el prompt de sistema + fragmentos + pregunta (timeout 90 s, `think: false`).
+5. `t_llm`: `POST /api/chat` a Ollama con el prompt de sistema + fragmentos + pregunta (timeout 90 s, `think: false`, `num_predict: 220`, `keep_alive: 30m`).
 6. Si falla o se agota el tiempo → `fallback.ts` busca la pregunta en el respaldo JSON.
 7. Devuelve `{ respuesta, fuentes: [{documento, pagina, similitud}], tiempos: {embed, search, llm}, respaldo: boolean }`.
 8. Registra cada paso en `ai_usage_logs`.
@@ -190,8 +190,8 @@ export async function ollamaEmbed(inputs: string[], model = process.env.OLLAMA_E
 // Valida que cada vector tenga 1024 dimensiones; si no, lanza EmbeddingDimensionError.
 
 export async function ollamaChat(opts: { system: string; user: string; model?: string; timeoutMs?: number }): Promise<{ content: string; ms: number; tokensIn?: number; tokensOut?: number }>
-// POST {base}/api/chat  body: { model, stream: false, think: false,
-//   options: { temperature: 0.2, num_ctx: 4096 },
+// POST {base}/api/chat  body: { model, stream: false, think: false, keep_alive: "30m",
+//   options: { temperature: 0.2, num_ctx: 4096, num_predict: 220 },
 //   messages: [{role:'system',content:system},{role:'user',content:user}] }
 // Usa AbortController con timeoutMs (por defecto 90000).
 // Lee prompt_eval_count y eval_count de la respuesta para tokens.
@@ -199,7 +199,9 @@ export async function ollamaChat(opts: { system: string; user: string; model?: s
 
 Errores tipados: `OllamaUnavailableError` (no conecta), `OllamaTimeoutError`, `OllamaModelMissingError` (HTTP 404 "model not found" → mensaje "Ejecuta `ollama pull <modelo>`").
 
-> `think: false` desactiva el modo de razonamiento de Qwen3; sin esto el modelo escribe su razonamiento antes de responder y tarda varias veces más. Si la versión de Ollama no reconoce `think`, se agrega `/no_think` al final del mensaje del usuario.
+> **Modelo de chat (decisión del 2026-11-23):** la etiqueta `qwen3:4b` de Ollama apunta hoy a **Qwen3-4B-Thinking-2507**, que siempre razona: ignora `think: false` y `/no_think`, y en una laptop sin GPU (~5.5 tokens/s) el razonamiento solo superaba los 90 s. Se usa **`qwen3:4b-instruct-2507-q4_K_M`** (Qwen3-4B-Instruct-2507), que no razona, por lo que **no** se envía `think` ni `/no_think`. Para acelerar: `num_predict: 220` (tope de salida; el prompt pide máximo 80 palabras y usar solo los fragmentos que respondan la pregunta) y `keep_alive: "30m"` (el modelo se queda en memoria entre preguntas). Si la respuesta pasa de 60 s, la alternativa es `qwen3:1.7b` con `think: false`.
+>
+> **Modelo elegido (comparación del 2026-11-23, mismo prompt, 3 preguntas de `05_DATASET_PRUEBA.md` §6, tras calentamiento):** `qwen3:1.7b` con `think: false` respondió correcto y citó bien en 15.3 s, 14.3 s y 6.8 s; `qwen3:4b-instruct-2507-q4_K_M` tardó 35.4 s, 37.3 s y 14.4 s con respuestas algo más precisas en cifras y fechas. Como el de 1.7B cumple en menos de 30 s, es el modelo de chat. `think: false` se envía solo a modelos Qwen3 híbridos (`thinkParamFor` en `lib/ollama.ts`); las variantes instruct no lo reciben.
 
 ## 6. Variables de entorno (`.env.local`)
 
@@ -211,7 +213,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=                  # solo servidor y scripts
 DATABASE_URL=                               # Session pooler: postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:5432/postgres
 OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_CHAT_MODEL=qwen3:4b          # qwen3:1.7b en laptops de 8 GB
+OLLAMA_CHAT_MODEL=qwen3:1.7b   # alterno: qwen3:4b-instruct-2507-q4_K_M
 OLLAMA_EMBED_MODEL=qwen3-embedding:0.6b
 ASSISTANT_TIMEOUT_MS=90000
 RISK_THRESHOLD=10
@@ -235,7 +237,7 @@ Se eliminan: `NEXT_PUBLIC_GEOAPIFY_API_KEY` y `NEXT_PUBLIC_APP_URL` (si no se us
 |---|---|---|
 | 1 | Instalar Node.js 20 LTS (≥ 20.12) | `node -v` ≥ 20.12 |
 | 2 | Instalar Ollama | `ollama --version` |
-| 3 | `ollama pull qwen3:4b` (o `qwen3:1.7b`) | `ollama list` lo muestra |
+| 3 | `ollama pull qwen3:1.7b` | `ollama list` lo muestra |
 | 4 | `ollama pull qwen3-embedding:0.6b` (si falla: `ollama pull bge-m3`) | `ollama list` lo muestra |
 | 5 | Instalar el cliente de PostgreSQL (para `pg_dump`) | `pg_dump --version` |
 | 6 | Crear un proyecto nuevo de Supabase (plan gratuito) | el panel muestra el proyecto |

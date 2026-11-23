@@ -139,7 +139,7 @@ Convención: nombres de tablas y columnas en inglés; textos visibles en españo
 | organization_id | uuid FK | default `current_org_id()` |
 | user_id | uuid FK | nulo permitido |
 | task_type | text | `risk_rule`, `query_embedding`, `vector_search`, `chat`, `document_processing` |
-| model | text | `regla`, `qwen3:4b`, `qwen3-embedding:0.6b`, `pgvector`, `respaldo-json` |
+| model | text | `regla`, `qwen3:1.7b`, `qwen3-embedding:0.6b`, `pgvector`, `respaldo-json` |
 | latency_ms | numeric(10,2) | |
 | tokens_in, tokens_out | int | nulo permitido |
 | success | boolean | |

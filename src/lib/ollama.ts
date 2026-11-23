@@ -3,6 +3,9 @@ import 'server-only'
 // Cliente HTTP de Ollama local (docs/02_ARQUITECTURA.md §5). Ningún dato sale de la laptop.
 
 export const EMBEDDING_DIMENSIONS = 1024
+/** Tope de tokens de salida del chat (el prompt pide máximo 80 palabras). */
+export const CHAT_NUM_PREDICT = 220
+export const CHAT_KEEP_ALIVE = '30m'
 
 export class OllamaUnavailableError extends Error {
   constructor(cause?: unknown) {
@@ -51,7 +54,18 @@ export function ollamaHost(): string {
 }
 
 export function chatModel(): string {
-  return process.env.OLLAMA_CHAT_MODEL || 'qwen3:4b'
+  return process.env.OLLAMA_CHAT_MODEL || 'qwen3:1.7b'
+}
+
+/**
+ * Valor de `think` para el chat: false en modelos Qwen3 híbridos (qwen3:1.7b, qwen3:8b…),
+ * que aceptan desactivar el razonamiento; undefined (no se envía) en las variantes
+ * "instruct" (no razonan) y "thinking" (no se puede desactivar) y en otros modelos.
+ */
+export function thinkParamFor(model: string): false | undefined {
+  if (!/^qwen3:/i.test(model)) return undefined
+  if (/instruct|thinking/i.test(model)) return undefined
+  return false
 }
 
 export function embedModel(): string {
@@ -113,8 +127,11 @@ export async function ollamaChat(opts: {
     {
       model,
       stream: false,
-      think: false, // desactiva el razonamiento de Qwen3 (responde varias veces más rápido)
-      options: { temperature: 0.2, num_ctx: 4096 },
+      // think: false solo en modelos Qwen3 híbridos (p. ej. qwen3:1.7b); las variantes
+      // instruct no razonan y no lo reciben (02_ARQUITECTURA.md §5)
+      ...(thinkParamFor(model) === undefined ? {} : { think: thinkParamFor(model) }),
+      keep_alive: CHAT_KEEP_ALIVE, // el modelo se queda en memoria entre preguntas
+      options: { temperature: 0.2, num_ctx: 4096, num_predict: CHAT_NUM_PREDICT },
       messages: [
         { role: 'system', content: opts.system },
         { role: 'user', content: opts.user },

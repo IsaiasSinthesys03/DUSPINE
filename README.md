@@ -3,7 +3,7 @@
 Duspine es una plataforma para constructoras en México. Este repositorio contiene el **panel web administrativo** (prototipo PoC): carga de datos de obra, procesamiento de documentos, semáforo de riesgo por obra y un asistente que responde citando documento y página.
 
 - Next.js 16 en `http://localhost:3000`.
-- IA local con Ollama en `http://localhost:11434` (`qwen3:4b` y `qwen3-embedding:0.6b`). Costo $0.00 MXN: no se usan APIs de IA de pago.
+- IA local con Ollama en `http://localhost:11434` (`qwen3:1.7b` y `qwen3-embedding:0.6b`). Costo $0.00 MXN: no se usan APIs de IA de pago.
 - Base de datos, Auth y Storage en un proyecto de Supabase en la nube (plan gratuito).
 - Todos los datos de la demo son sintéticos.
 
@@ -22,7 +22,7 @@ La especificación completa está en [`docs/`](docs/README.md).
 
 | Paso | Comando o acción | Verificación |
 |---|---|---|
-| 1 | `ollama pull qwen3:4b` (o `qwen3:1.7b` en equipos de 8 GB) | `ollama list` lo muestra |
+| 1 | `ollama pull qwen3:1.7b` | `ollama list` lo muestra |
 | 2 | `ollama pull qwen3-embedding:0.6b` | `ollama list` lo muestra |
 | 3 | En el panel de Supabase → Authentication: Site URL `http://localhost:3000` y "Confirm email" desactivado | — |
 | 4 | Copiar `.env.example` a `.env.local` y llenar los valores | — |

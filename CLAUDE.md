@@ -46,7 +46,7 @@ npm run check:name   # debe imprimir 0 coincidencias
 | UI | Tailwind CSS v4, shadcn/ui (Radix), lucide-react, sonner (toasts), recharts |
 | Formularios y validación | react-hook-form + zod |
 | Datos | Supabase en la nube, plan gratuito (PostgreSQL + pgvector), `@supabase/ssr`, `@supabase/supabase-js`; migraciones con `pg` (`scripts/db-migrate.mjs`), sin Supabase CLI ni Docker |
-| IA | Ollama local: `qwen3:4b` (chat), `qwen3-embedding:0.6b` (embeddings, 1024 dimensiones) |
+| IA | Ollama local: `qwen3:1.7b` (chat, con `think: false`), `qwen3-embedding:0.6b` (embeddings, 1024 dimensiones) |
 | Lectura de archivos | `unpdf` (PDF), `papaparse` (CSV) |
 | Pruebas | Vitest (unitarias), Playwright (flujo de la demo) |
 
@@ -63,7 +63,7 @@ npm run test:e2e            # Playwright (flujo de la demo)
 npm run test:db             # pruebas de RLS y permisos contra la base
 npm run check:name          # verifica que no exista el nombre anterior
 ollama serve                # servidor de modelos (si no corre como servicio)
-ollama pull qwen3:4b
+ollama pull qwen3:1.7b
 ollama pull qwen3-embedding:0.6b
 ```
 

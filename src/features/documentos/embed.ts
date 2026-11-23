@@ -1,5 +1,5 @@
 import 'server-only'
-import { EMBEDDING_DIMENSIONS, EmbeddingDimensionError, ollamaEmbed } from '@/lib/ollama'
+import { EMBEDDING_DIMENSIONS, EmbeddingDimensionError, embedModel, ollamaEmbed } from '@/lib/ollama'
 
 // Embeddings con Ollama local (qwen3-embedding:0.6b, 1024 dimensiones).
 
@@ -25,8 +25,13 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   return vectors
 }
 
+/** La instrucción solo aplica a Qwen3-Embedding; otros modelos (p. ej. bge-m3) reciben la pregunta tal cual. */
+export function formatQuery(question: string, model = embedModel()): string {
+  return /qwen3-embedding/i.test(model) ? `${QUERY_INSTRUCTION}${question}` : question
+}
+
 export async function embedQuery(question: string): Promise<number[]> {
-  const [vector] = await embedTexts([`${QUERY_INSTRUCTION}${question}`])
+  const [vector] = await embedTexts([formatQuery(question)])
   return vector
 }
 
