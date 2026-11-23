@@ -10,6 +10,8 @@ Complementa a `04_BASE_DE_DATOS.md` (esquema de los hitos). Aquí está el SQL d
 | El Hito 1 cuenta solo lo cargado por CSV | `incidents.source` (`csv` \| `panel`); el resumen cuenta `source = 'csv'`. `project_schedule` no recibe filas nuevas desde el panel, solo cambios de `actual_progress`, así que siempre cuenta 36. |
 | "Reiniciar datos de demostración" limpia lo nuevo | Borra también `progress_captures` (y en cascada `progress_photos`), `notifications`, y en cascada desde `incidents`: `incident_events`, `incident_comments`, `incident_photos`. Borra los objetos del bucket `evidencias` de la organización. Conserva obras, usuarios, roles y `project_members`. |
 | Toda tabla nueva tiene `organization_id` y RLS | Ver §3. Ninguna política usa `true` sin filtro de organización. |
+| El CSV no borra lo capturado en el panel | Al recargar `programa_obra.csv`, las semanas con `actual_source = 'panel'` conservan su `actual_progress` (y su origen); `planned_progress` y `week_start` sí se actualizan siempre. El resultado agrega "Se conservaron X semanas capturadas en el panel" cuando X > 0. |
+| El cabo solo ve las incidencias de sus obras | Quien no tiene `incidencias.gestionar` ni `datos.cargar` ve las incidencias (y su historial, comentarios y fotos) solo de obras donde está en `project_members`. Función `can_see_project_incidents`. |
 | Se respalda antes de migrar | `npm run db:backup` antes de cada `npm run db:migrate`. |
 
 Archivos de migración (en orden):
@@ -88,6 +90,15 @@ returns boolean language sql stable security definer set search_path = public as
     select 1 from public.project_members
     where project_id = p_project and user_id = auth.uid()
   )
+$$;
+
+-- ¿Puede ver las incidencias de la obra? Quien gestiona o carga datos ve todas;
+-- los demás (cabo y roles sin esos permisos) solo las de obras donde es miembro.
+create or replace function public.can_see_project_incidents(p_project uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.has_capability('incidencias.gestionar')
+      or public.has_capability('datos.cargar')
+      or public.is_project_member(p_project)
 $$;
 
 -- ---------- 2.4 Incidencias: columnas de operación ----------
@@ -348,11 +359,21 @@ end $$;
 create trigger progress_captures_apply before insert on public.progress_captures
   for each row execute function public.apply_progress_capture();
 
--- Guardia sobre project_schedule: desde el panel nunca cambian semana, fecha ni planeado.
+-- Guardia sobre project_schedule:
+-- (a) una captura del panel (cambia actual_progress con origen panel) no puede cambiar semana, fecha ni planeado;
+-- (b) una vez capturada en el panel, la semana conserva su avance real y su origen ante la recarga del CSV
+--     (el CSV sí actualiza planned_progress y week_start). Si el CSV intenta cambiar actual_progress o
+--     regresar el origen a 'csv', se conservan los valores del panel en silencio.
 create or replace function public.guard_schedule_update()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
-  if new.actual_source = 'panel' and (
+  if old.actual_source = 'panel' and new.actual_source = 'csv' then
+    new.actual_progress := old.actual_progress;
+    new.actual_source   := 'panel';
+    new.captured_by     := old.captured_by;
+    new.captured_at     := old.captured_at;
+  end if;
+  if new.actual_source = 'panel' and new.actual_progress is distinct from old.actual_progress and (
        new.week is distinct from old.week
     or new.week_start is distinct from old.week_start
     or new.planned_progress is distinct from old.planned_progress
@@ -502,7 +523,11 @@ create policy incidents_update on public.incidents for update using (
     or assigned_to = auth.uid()
   )
 ) with check (organization_id = public.current_org_id());
--- incidents_select e incidents_delete no cambian.
+-- Ver: el cabo (sin gestionar ni cargar datos) solo las de obras donde es miembro
+drop policy incidents_select on public.incidents;
+create policy incidents_select on public.incidents for select
+  using (organization_id = public.current_org_id() and public.can_see_project_incidents(project_id));
+-- incidents_delete no cambia.
 
 -- Usuarios: la gestión de equipo y el perfil propio
 create policy users_update_self on public.users for update
@@ -577,15 +602,20 @@ create policy members_delete on public.project_members for delete
   using (organization_id = public.current_org_id() and public.has_capability('equipo.gestionar'));
 
 -- El historial solo lo escriben los triggers (security definer): sin política de insert
-create policy events_select on public.incident_events for select using (organization_id = public.current_org_id());
+-- Historial, comentarios y fotos se ven solo si se ve la incidencia (el exists aplica la RLS de incidents)
+create policy events_select on public.incident_events for select using (
+  organization_id = public.current_org_id() and exists (select 1 from public.incidents i where i.id = incident_id));
 
-create policy comments_select on public.incident_comments for select using (organization_id = public.current_org_id());
+create policy comments_select on public.incident_comments for select using (
+  organization_id = public.current_org_id() and exists (select 1 from public.incidents i where i.id = incident_id));
 create policy comments_insert on public.incident_comments for insert
   with check (organization_id = public.current_org_id() and author_id = auth.uid()
-              and public.has_capability('incidencias.comentar'));
+              and public.has_capability('incidencias.comentar')
+              and exists (select 1 from public.incidents i where i.id = incident_id));
 -- Sin update ni delete: los comentarios no se editan (son parte del historial)
 
-create policy iphotos_select on public.incident_photos for select using (organization_id = public.current_org_id());
+create policy iphotos_select on public.incident_photos for select using (
+  organization_id = public.current_org_id() and exists (select 1 from public.incidents i where i.id = incident_id));
 create policy iphotos_insert on public.incident_photos for insert with check (
   organization_id = public.current_org_id() and uploaded_by = auth.uid() and exists (
     select 1 from public.incidents i where i.id = incident_id and (
@@ -626,7 +656,11 @@ on conflict (id) do update set public = false, file_size_limit = excluded.file_s
 
 -- Ruta: {org}/{obra}/{incidencias|avance}/...
 create policy evid_select on storage.objects for select using (
-  bucket_id = 'evidencias' and (storage.foldername(name))[1] = public.current_org_id()::text
+  bucket_id = 'evidencias' and (storage.foldername(name))[1] = public.current_org_id()::text and (
+    (storage.foldername(name))[3] = 'avance'
+    or ((storage.foldername(name))[3] = 'incidencias'
+        and public.can_see_project_incidents(((storage.foldername(name))[2])::uuid))
+  )
 );
 create policy evid_insert on storage.objects for insert with check (
   bucket_id = 'evidencias' and (storage.foldername(name))[1] = public.current_org_id()::text and (
@@ -669,7 +703,7 @@ alter table public.incidents replica identity full;
 | `config.editar` | Datos de la organización | ✔ | | |
 | `datos.cargar`, `datos.eliminar`, `documentos.procesar`, `asistente.usar`, `metricas.ver` *(existentes)* | Sin cambio | | | |
 
-El seed además asigna los 3 usuarios a las 3 obras en `project_members` (para que el cabo pueda registrar en cualquiera).
+El seed además asigna los 3 usuarios a las 3 obras en `project_members`, para que el cabo vea y registre en las 3 (así el tablero del cabo sigue mostrando las mismas cifras). Las pruebas de visibilidad usan un cabo temporal miembro de una sola obra.
 
 ## 6. Cambios en código que exige este esquema
 
@@ -677,7 +711,7 @@ El seed además asigna los 3 usuarios a las 3 obras en `project_members` (para q
 |---|---|
 | `features/carga/actions.ts` → `getHitoUnoSummary` | Contar `incidents` con `.eq('source', 'csv')`. |
 | `features/carga/actions.ts` → `resetDemoData` | Agregar `notifications` y `progress_captures` a la lista de tablas (antes de `incidents`); borrar objetos de `evidencias/{org}/`. |
-| `features/carga/actions.ts` → carga de programa | El `upsert` escribe `actual_source = 'csv'`, `captured_by = null`, `captured_at = null`. |
+| `features/carga/actions.ts` → carga de programa | El `upsert` escribe `actual_source = 'csv'`. Antes de guardar lee las semanas con `actual_source = 'panel'` de las obras del archivo; esas conservan su avance real (lo garantiza también `guard_schedule_update`). El resultado agrega " · Se conservaron X semanas capturadas en el panel" solo si X > 0, así que tras un reinicio el texto sigue siendo "Se cargaron 36 de 36 filas · 0 errores". La lógica de qué semanas se conservan es pura (`features/carga/preserve-captured.ts`) con pruebas. |
 | `features/carga/actions.ts` → carga de incidencias | Escribe `source = 'csv'` explícito. |
 | `features/riesgo/queries.ts` | Sin cambio (ya cuenta `OPEN` e `IN_REVIEW`; `REJECTED` no cuenta como abierta). |
 | `lib/auth/capabilities.ts` | Agregar las 7 capacidades nuevas al tipo `Capability`. |
@@ -700,7 +734,12 @@ El seed además asigna los 3 usuarios a las 3 obras en `project_members` (para q
 | `capture_progress` con 0 o 6 fotos | error "Agrega de 1 a 5…" |
 | `capture_progress` en semana inexistente | error, sin filas creadas |
 | `capture_progress` válido | `project_schedule.actual_progress` cambia y `actual_source = 'panel'` |
-| Residente intenta `update project_schedule set planned_progress` tras captura | error de la guardia |
+| Un `update` que cambia a la vez `actual_progress` y `planned_progress` con `actual_source='panel'` | error de la guardia |
+| Recarga del CSV (upsert con `actual_source='csv'`) sobre una semana capturada en el panel | `actual_progress` y `actual_source='panel'` se conservan; `planned_progress` se actualiza |
+| Cabo miembro solo de B lee `incidents` | solo filas de B |
+| Ese cabo lee `incident_comments`, `incident_events` e `incident_photos` de una incidencia de A | 0 filas |
+| Ese cabo comenta en una incidencia de A | rechazado |
+| Residente (con `incidencias.gestionar`) lee `incidents` | las 3 obras |
 | Usuario lee notificaciones de otro usuario | 0 filas |
 | Gerente quita `roles.gestionar` al rol gerente | error |
 | Dos inserciones simultáneas de incidencias en la misma obra | folios distintos |

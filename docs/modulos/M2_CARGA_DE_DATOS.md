@@ -72,7 +72,17 @@ Botón secundario rojo "Reiniciar datos de demostración" → diálogo de confir
 | (fila) | (obra, semana) no repetida en el mismo archivo | "Semana repetida para la obra A" |
 | (archivo) | por obra, el avance planeado no decrece | "El avance planeado de la obra B baja en la semana 7" (error en esa fila) |
 
-Guardado: `upsert` en `project_schedule` con `onConflict: 'project_id,week'`.
+Guardado: `upsert` en `project_schedule` con `onConflict: 'project_id,week'` y `actual_source = 'csv'`.
+
+**Semanas capturadas en el panel (desde la Fase 10, M10):** antes de guardar se leen las semanas con `actual_source = 'panel'` de las obras del archivo. En esas semanas el CSV **no** sobrescribe `actual_progress` (se envía el valor que ya tienen) y **sí** actualiza `planned_progress` y `week_start`. El trigger `guard_schedule_update` (`04b` §2.8) lo garantiza aunque la acción fallara. La lógica es pura:
+```ts
+// features/carga/preserve-captured.ts
+export function preserveCaptured(
+  rows: ScheduleInsert[],
+  captured: { projectId: string; week: number; actual: number }[]
+): { rows: ScheduleInsert[]; preserved: number }
+```
+El resultado agrega " · Se conservaron X semanas capturadas en el panel" **solo si X > 0**: "Se cargaron 36 de 36 filas · 0 errores · Se conservaron 2 semanas capturadas en el panel". Después de un reinicio X = 0 y el texto del Hito 1 no cambia.
 
 ### 3.3 `incidencias.csv`
 | Columna | Regla | Mensaje |
@@ -142,6 +152,7 @@ Pasos de `uploadDocuments`:
 ## 5. Criterios de aceptación
 - [ ] `programa_obra.csv` → "Se cargaron 36 de 36 filas · 0 errores".
 - [ ] `incidencias.csv` → "Se cargaron 50 de 50 filas · 0 errores".
+- [ ] Con 2 semanas de B capturadas en el panel, recargar `programa_obra.csv` deja esas 2 semanas con su avance del panel, actualiza el planeado de todas y muestra "Se cargaron 36 de 36 filas · 0 errores · Se conservaron 2 semanas capturadas en el panel" (prueba de `test:db` sobre la obra temporal y unitaria de `preserveCaptured`).
 - [ ] `programa_obra_con_errores.csv` → 32 de 36 y una tabla con las 4 filas, columnas y motivos correctos.
 - [ ] `incidencias_con_errores.csv` → 47 de 50 y 3 errores.
 - [ ] Cargar dos veces `programa_obra.csv` deja 36 filas (no 72).

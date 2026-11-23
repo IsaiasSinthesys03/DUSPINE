@@ -183,7 +183,7 @@ Crea tests/fixtures/foto_obra.jpg sintética (sin personas, generada por script)
 
 ```text
 Implementa docs/modulos/M10_AVANCE_SEMANAL.md (función nueva):
-schemas.ts, preview.ts (usa evaluateRisk sin modificarla) y gallery.ts con pruebas; página /dashboard/avance para 375 px con 1 a 5 fotos obligatorias; RPC capture_progress; galería por semana en la pestaña Avance del detalle de obra; aviso en Carga de datos de cuántas semanas capturadas reemplazará el CSV.
+schemas.ts, preview.ts (usa evaluateRisk sin modificarla) y gallery.ts con pruebas; página /dashboard/avance para 375 px con 1 a 5 fotos obligatorias; RPC capture_progress; galería por semana en la pestaña Avance del detalle de obra; prueba de que recargar el CSV conserva las semanas capturadas (la lógica ya existe desde la Fase 10).
 E2E con la obra temporal Z8 (programa de 4 semanas creado en la prueba): capturar y ver cambiar el semáforo; desactivar Z8 al final.
 Confirma que evaluateRisk no cambió (git diff vacío en features/riesgo/evaluate-risk.ts), que el Hito 1 sigue en 36/36 y que demo.spec.ts pasa.
 ```

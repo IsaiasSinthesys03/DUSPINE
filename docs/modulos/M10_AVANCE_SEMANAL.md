@@ -10,7 +10,7 @@ Que el residente registre cada semana el avance real de la obra con 1 a 5 fotos,
 - `evaluateRisk` **no cambia**: lee `project_schedule` como siempre. La nueva semana de corte es la más alta con avance real.
 - Solo se capturan semanas que ya existen en el programa (cargado por CSV, con su avance planeado). No se crean semanas nuevas desde el panel, por eso el Hito 1 sigue contando 36.
 - Una corrección es una captura nueva: el historial conserva todas; la tabla del programa muestra la última.
-- Volver a cargar `programa_obra.csv` sobreescribe el avance real con el del archivo (`actual_source = 'csv'`); la pantalla de carga avisa cuántas semanas capturadas en el panel se reemplazarán antes de confirmar.
+- Volver a cargar `programa_obra.csv` **no** cambia el avance real de las semanas capturadas en el panel (`actual_source = 'panel'`): conservan su valor y su origen. El avance planeado y la fecha sí se actualizan siempre. El resultado de la carga agrega "Se conservaron X semanas capturadas en el panel" cuando X > 0 (M2). Lo garantizan la acción de carga y el trigger `guard_schedule_update` (`04b` §2.8).
 
 ## 3. Reglas
 | Campo | Regla |
@@ -99,7 +99,7 @@ export async function captureProgress(input: unknown): Promise<Result<{ captureI
 - [ ] El cabo no ve "Avance" en el menú y por URL ve "No tienes permiso…"; sí ve la galería en el detalle de obra.
 - [ ] La galería agrupa por semana, muestra avance anterior y nuevo, autor, nota y fotos.
 - [ ] El Hito 1 sigue en 36/36 después de capturar.
-- [ ] Recargar `programa_obra.csv` avisa cuántas semanas capturadas se reemplazan y, al confirmar, vuelve a los valores del CSV.
+- [ ] Recargar el programa de una obra con semanas capturadas conserva su avance real, actualiza el planeado y muestra "Se conservaron X semanas capturadas en el panel".
 - [ ] Funciona en 375 px.
 - [ ] `demo.spec.ts` sigue pasando (empieza con reinicio).
 
@@ -109,5 +109,6 @@ export async function captureProgress(input: unknown): Promise<Result<{ captureI
 | Unitaria | `previewRisk`: B sem 13 con 70.5 y planeado 90 → 19.5 en riesgo; con 85 → 5.0 en plan; advertencia si baja respecto a la semana anterior |
 | Unitaria | `defaultWeek`: corte 12 de 17 → 13; corte 17 de 17 → 17; sin real → 1 |
 | Unitaria | `groupByWeek` con capturas múltiples por semana y semanas solo CSV |
-| DB | RPC con 0 fotos, 6 fotos, semana inexistente, cabo sin permiso; guardia de `project_schedule` |
+| DB | RPC con 0 fotos, 6 fotos, semana inexistente, cabo sin permiso; guardia de `project_schedule`; upsert del CSV sobre semana capturada conserva el avance real |
+| Unitaria | `preserveCaptured` (M2): filas del CSV contra semanas `panel` → cuáles conservan avance y el conteo X |
 | E2E | Con una obra temporal "Z8" con programa de 4 semanas (creada en la prueba): capturar sem 3 y comprobar el cambio de semáforo; al final desactivar Z8. No modifica A, B ni C. |

@@ -15,7 +15,7 @@ Que las incidencias se registren, asignen, comenten y cierren desde el panel —
 ### 3.1 Campos
 | Campo | Regla |
 |---|---|
-| Obra* | Obras activas. El cabo solo ve las obras donde es miembro. |
+| Obra* | Obras activas. El cabo solo ve las obras donde es miembro (ver §3.4). |
 | Categoría* | MATERIAL, CLIMA, SEGURIDAD, CALIDAD, PROYECTO, MANO_DE_OBRA (las del CSV) |
 | Prioridad* | NORMAL o CRITICAL ("Crítica") |
 | Título* | 3 a 120 caracteres |
@@ -57,6 +57,12 @@ La misma tabla está en la función SQL `incident_transition_allowed` y en el tr
 | Cerrar, devolver, rechazar, reabrir | ✔ | | |
 | Costo estimado y real | ✔ | | |
 | Comentar | ✔ | ✔ | ✔ |
+
+### 3.4 Visibilidad
+- Quien tiene `incidencias.gestionar` o `datos.cargar` (gerente, residente) ve las incidencias de **todas** las obras.
+- Los demás (cabo y roles personalizados sin esos permisos) ven **solo** las incidencias de las obras donde están en el equipo (`project_members`), junto con su historial, comentarios y fotos. Lo aplica la RLS (`can_see_project_incidents`, `04b` §2.3 y §3), así que también vale para Realtime, la lista, el detalle por URL, el conteo de "Incidencias abiertas" del tablero y el bloque de críticas.
+- Por eso el tablero de un cabo cuenta solo las incidencias de sus obras. En el seed el cabo es miembro de A, B y C, así que ve las mismas cifras que el gerente.
+- Abrir por URL una incidencia de otra obra muestra "No encontramos esa incidencia o no tienes acceso a ella" (no se distingue entre no existir y no tener acceso).
 
 ## 4. Interfaz
 
@@ -175,6 +181,7 @@ export async function addComment(id: string, body: unknown): Promise<Result>    
 - [ ] El cabo, desde 375 px, registra una incidencia en B con 2 fotos; aparece con el siguiente folio de B (por ejemplo `B-21`) y "Incidencias abiertas" de B en el tablero sube en 1.
 - [ ] El resumen del Hito 1 sigue diciendo 50/50 después de registrar incidencias en el panel.
 - [ ] El cabo no ve la obra donde no es miembro en el selector; por API recibe el error de permiso.
+- [ ] Un cabo miembro solo de B ve en la lista únicamente incidencias de B; al abrir por URL una de A ve "No encontramos esa incidencia o no tienes acceso a ella".
 - [ ] El residente asigna la incidencia a un miembro de B; el asignado sube una foto de solución y la envía a revisión.
 - [ ] Sin foto de solución, "Enviar a revisión" no aparece y la base lo rechaza.
 - [ ] El residente la cierra con costo real $7,900.00; deja de contar como abierta en el tablero.
@@ -191,5 +198,5 @@ export async function addComment(id: string, body: unknown): Promise<Result>    
 | Unitaria | `allowedTransitions` para las 4 posiciones × (gestión, asignado, otro) × (con/sin foto de solución) |
 | Unitaria | `incidentCreateSchema`: fecha futura, título de 2 caracteres, costo negativo, descripción de 1001 |
 | Unitaria | `parseIncidentFilters` con valores inválidos → valores por omisión |
-| DB | Casos de `04b` §7 relacionados con incidencias |
+| DB | Casos de `04b` §7 relacionados con incidencias, incluida la visibilidad del cabo miembro de una sola obra (incidencias, historial, comentarios y fotos) |
 | E2E | Flujo completo del cabo en 375 px y del residente; al final la incidencia queda **Rechazada** con motivo "Prueba E2E" (no cuenta como abierta) |

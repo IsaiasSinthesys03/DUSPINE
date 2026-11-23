@@ -273,7 +273,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RF-M10-05 | Cada captura se conserva en el historial (avance anterior, nuevo, autor y fecha); una corrección es una captura nueva. | O |
 | RF-M10-06 | El detalle de la obra muestra una galería de fotos de avance agrupada por semana, con avance, autor, nota y fotos. | O |
 | RF-M10-07 | El formulario de captura funciona en 375 px. | O |
-| RF-M10-08 | Volver a cargar el programa por CSV avisa cuántas semanas capturadas en el panel se reemplazarán. | B |
+| RF-M10-08 | Volver a cargar el programa por CSV **no** sobrescribe el avance real de las semanas capturadas en el panel; sí actualiza el avance planeado. El resultado agrega "Se conservaron X semanas capturadas en el panel" cuando X > 0. | O |
 
 ### 3.11 M11 – Usuarios, roles y configuración (Fase 15)
 
