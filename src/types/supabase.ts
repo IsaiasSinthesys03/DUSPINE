@@ -265,53 +265,265 @@ export type Database = {
           },
         ]
       }
+      incident_comments: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          incident_id: string
+          organization_id: string
+        }
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+          incident_id: string
+          organization_id?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          incident_id?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_comments_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_comments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          from_value: Json | null
+          id: string
+          incident_id: string
+          note: string | null
+          organization_id: string
+          to_value: Json | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type: string
+          from_value?: Json | null
+          id?: string
+          incident_id: string
+          note?: string | null
+          organization_id: string
+          to_value?: Json | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          from_value?: Json | null
+          id?: string
+          incident_id?: string
+          note?: string | null
+          organization_id?: string
+          to_value?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_events_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_photos: {
+        Row: {
+          created_at: string
+          height: number | null
+          id: string
+          incident_id: string
+          kind: string
+          mime_type: string
+          organization_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string
+          height?: number | null
+          id?: string
+          incident_id: string
+          kind: string
+          mime_type: string
+          organization_id?: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by?: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          height?: number | null
+          id?: string
+          incident_id?: string
+          kind?: string
+          mime_type?: string
+          organization_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_by?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_photos_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_photos_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_photos_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       incidents: {
         Row: {
+          actual_cost: number | null
+          assigned_at: string | null
+          assigned_to: string | null
           category: string
+          closed_at: string | null
+          closed_by: string | null
           created_at: string
           created_by: string | null
           description: string
           estimated_cost: number
-          folio: number
+          folio: number | null
           id: string
+          location_note: string | null
           occurred_on: string
           organization_id: string
           priority: string
           project_id: string
+          source: string
           status: string
+          status_reason: string | null
           title: string
+          updated_at: string
         }
         Insert: {
+          actual_cost?: number | null
+          assigned_at?: string | null
+          assigned_to?: string | null
           category: string
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           created_by?: string | null
           description: string
           estimated_cost?: number
-          folio: number
+          folio?: number | null
           id?: string
+          location_note?: string | null
           occurred_on: string
           organization_id?: string
           priority: string
           project_id: string
+          source?: string
           status: string
+          status_reason?: string | null
           title: string
+          updated_at?: string
         }
         Update: {
+          actual_cost?: number | null
+          assigned_at?: string | null
+          assigned_to?: string | null
           category?: string
+          closed_at?: string | null
+          closed_by?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
           estimated_cost?: number
-          folio?: number
+          folio?: number | null
           id?: string
+          location_note?: string | null
           occurred_on?: string
           organization_id?: string
           priority?: string
           project_id?: string
+          source?: string
           status?: string
+          status_reason?: string | null
           title?: string
+          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "incidents_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidents_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "incidents_created_by_fkey"
             columns: ["created_by"]
@@ -335,27 +547,292 @@ export type Database = {
           },
         ]
       }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          incident_id: string | null
+          organization_id: string
+          project_id: string | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          incident_id?: string | null
+          organization_id: string
+          project_id?: string | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          incident_id?: string | null
+          organization_id?: string
+          project_id?: string | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           created_at: string
           id: string
           name: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
           name: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
           name?: string
+          updated_at?: string
         }
         Relationships: []
+      }
+      progress_captures: {
+        Row: {
+          actual_progress: number
+          captured_at: string
+          captured_by: string
+          id: string
+          note: string | null
+          organization_id: string
+          previous_progress: number | null
+          project_id: string
+          week: number
+        }
+        Insert: {
+          actual_progress: number
+          captured_at?: string
+          captured_by?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          previous_progress?: number | null
+          project_id: string
+          week: number
+        }
+        Update: {
+          actual_progress?: number
+          captured_at?: string
+          captured_by?: string
+          id?: string
+          note?: string | null
+          organization_id?: string
+          previous_progress?: number | null
+          project_id?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_captures_captured_by_fkey"
+            columns: ["captured_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_captures_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_captures_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      progress_photos: {
+        Row: {
+          caption: string | null
+          capture_id: string
+          created_at: string
+          height: number | null
+          id: string
+          mime_type: string
+          organization_id: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by: string
+          week: number
+          width: number | null
+        }
+        Insert: {
+          caption?: string | null
+          capture_id: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          mime_type: string
+          organization_id?: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by?: string
+          week: number
+          width?: number | null
+        }
+        Update: {
+          caption?: string | null
+          capture_id?: string
+          created_at?: string
+          height?: number | null
+          id?: string
+          mime_type?: string
+          organization_id?: string
+          project_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_by?: string
+          week?: number
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "progress_photos_capture_id_fkey"
+            columns: ["capture_id"]
+            isOneToOne: false
+            referencedRelation: "progress_captures"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_photos_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_photos_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "progress_photos_uploaded_by_fkey"
+            columns: ["uploaded_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          id: string
+          organization_id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          organization_id?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          id?: string
+          organization_id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_schedule: {
         Row: {
           actual_progress: number | null
+          actual_source: string
+          captured_at: string | null
+          captured_by: string | null
           id: string
           organization_id: string
           planned_progress: number
@@ -366,6 +843,9 @@ export type Database = {
         }
         Insert: {
           actual_progress?: number | null
+          actual_source?: string
+          captured_at?: string | null
+          captured_by?: string | null
           id?: string
           organization_id?: string
           planned_progress: number
@@ -376,6 +856,9 @@ export type Database = {
         }
         Update: {
           actual_progress?: number | null
+          actual_source?: string
+          captured_at?: string | null
+          captured_by?: string | null
           id?: string
           organization_id?: string
           planned_progress?: number
@@ -385,6 +868,13 @@ export type Database = {
           week_start?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "project_schedule_captured_by_fkey"
+            columns: ["captured_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "project_schedule_organization_id_fkey"
             columns: ["organization_id"]
@@ -404,38 +894,57 @@ export type Database = {
       projects: {
         Row: {
           code: string
+          contingency_budget: number
           created_at: string
+          created_by: string | null
           end_date: string | null
           id: string
           is_active: boolean
           location: string | null
           name: string
           organization_id: string
+          phase: string | null
           start_date: string | null
+          updated_at: string
         }
         Insert: {
           code: string
+          contingency_budget?: number
           created_at?: string
+          created_by?: string | null
           end_date?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
           name: string
           organization_id: string
+          phase?: string | null
           start_date?: string | null
+          updated_at?: string
         }
         Update: {
           code?: string
+          contingency_budget?: number
           created_at?: string
+          created_by?: string | null
           end_date?: string | null
           id?: string
           is_active?: boolean
           location?: string | null
           name?: string
           organization_id?: string
+          phase?: string | null
           start_date?: string | null
+          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "projects_organization_id_fkey"
             columns: ["organization_id"]
@@ -450,22 +959,28 @@ export type Database = {
           capabilities: string[]
           display_name: string
           id: string
+          is_system: boolean
           key: string
           organization_id: string
+          updated_at: string
         }
         Insert: {
           capabilities?: string[]
           display_name: string
           id?: string
+          is_system?: boolean
           key: string
           organization_id: string
+          updated_at?: string
         }
         Update: {
           capabilities?: string[]
           display_name?: string
           id?: string
+          is_system?: boolean
           key?: string
           organization_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -499,8 +1014,11 @@ export type Database = {
           full_name: string
           id: string
           is_active: boolean
+          must_change_password: boolean
           organization_id: string
+          phone: string | null
           role_id: string
+          updated_at: string
         }
         Insert: {
           created_at?: string
@@ -508,8 +1026,11 @@ export type Database = {
           full_name: string
           id: string
           is_active?: boolean
+          must_change_password?: boolean
           organization_id: string
+          phone?: string | null
           role_id: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
@@ -517,8 +1038,11 @@ export type Database = {
           full_name?: string
           id?: string
           is_active?: boolean
+          must_change_password?: boolean
           organization_id?: string
+          phone?: string | null
           role_id?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -542,8 +1066,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_see_project_incidents: {
+        Args: { p_project: string }
+        Returns: boolean
+      }
+      capture_progress: {
+        Args: {
+          p_actual: number
+          p_capture: string
+          p_note: string
+          p_photos: Json
+          p_project: string
+          p_week: number
+        }
+        Returns: string
+      }
       current_org_id: { Args: never; Returns: string }
       has_capability: { Args: { cap: string }; Returns: boolean }
+      incident_transition_allowed: {
+        Args: { p_from: string; p_to: string }
+        Returns: boolean
+      }
+      is_project_member: { Args: { p_project: string }; Returns: boolean }
       match_document_chunks: {
         Args: {
           filter_project_id?: string
@@ -567,6 +1111,16 @@ export type Database = {
           query_embedding: string
         }
         Returns: Json
+      }
+      notify_incident: {
+        Args: {
+          p_body: string
+          p_incident: string
+          p_only?: string
+          p_title: string
+          p_type: string
+        }
+        Returns: undefined
       }
     }
     Enums: {

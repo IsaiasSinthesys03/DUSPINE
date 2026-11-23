@@ -12,6 +12,8 @@ export const MAX_DOC_BYTES = 10 * 1024 * 1024
 export const MAX_DOCS_PER_UPLOAD = 30
 export const MAX_DOC_NAME_LENGTH = 120
 export const STORAGE_BUCKET = 'documentos'
+/** Bucket privado de fotos de evidencia y de avance (docs/modulos/M9_EVIDENCIA_FOTOS.md). */
+export const EVIDENCE_BUCKET = 'evidencias'
 
 export const SCHEDULE_COLUMNS = ['obra', 'semana', 'fecha_inicio', 'avance_planeado', 'avance_real'] as const
 export const INCIDENT_COLUMNS = [
@@ -36,6 +38,8 @@ export const CSV_TEMPLATES = {
 } as const
 
 /** Mensaje canónico del resultado de una carga de CSV. */
-export function importResultMessage(cargadas: number, total: number, errores: number): string {
-  return `Se cargaron ${cargadas} de ${total} filas · ${errores} errores`
+export function importResultMessage(cargadas: number, total: number, errores: number, conservadas = 0): string {
+  const base = `Se cargaron ${cargadas} de ${total} filas · ${errores} errores`
+  // Solo se agrega si hay semanas capturadas en el panel: tras un reinicio el texto del Hito 1 no cambia
+  return conservadas > 0 ? `${base} · Se conservaron ${conservadas} semanas capturadas en el panel` : base
 }

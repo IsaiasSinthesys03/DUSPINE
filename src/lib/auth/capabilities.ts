@@ -7,6 +7,15 @@ export type Capability =
   | 'documentos.procesar'
   | 'asistente.usar'
   | 'metricas.ver'
+  // Operación (docs/04b_BASE_DE_DATOS_OPERACION.md §5)
+  | 'obras.editar'
+  | 'incidencias.registrar'
+  | 'incidencias.gestionar'
+  | 'incidencias.comentar'
+  | 'avance.capturar'
+  | 'equipo.gestionar'
+  | 'roles.gestionar'
+  | 'config.editar'
 
 export type RoleKey = 'gerente' | 'residente' | 'cabo'
 

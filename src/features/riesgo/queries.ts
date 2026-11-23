@@ -199,7 +199,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
     threshold: RISK_THRESHOLD,
     incidents: incidents.data.map((i) => ({
       id: i.id,
-      folio: i.folio,
+      folio: i.folio ?? 0, // la base siempre lo asigna (trigger + check); el tipo generado lo marca opcional
       occurredOn: i.occurred_on,
       category: i.category,
       priority: i.priority,

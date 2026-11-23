@@ -17,7 +17,8 @@ const TEST_EMAIL = 'prueba-rls@duspine.test'
 const TEST_TITLE = 'Prueba RLS temporal'
 const TEST_DOC = 'prueba_rls_vectores.txt'
 // Obra temporal: las pruebas nunca tocan las obras A, B y C ni los datos de la demo
-const TEST_PROJECT_CODE = 'TMP-RLS'
+// (sin guion: la clave de obra debe cumplir ^[A-Z0-9]{1,8}$ desde la Fase 10)
+const TEST_PROJECT_CODE = 'TMPRLS'
 
 type Db = SupabaseClient<Database>
 const opts = { auth: { autoRefreshToken: false, persistSession: false } }

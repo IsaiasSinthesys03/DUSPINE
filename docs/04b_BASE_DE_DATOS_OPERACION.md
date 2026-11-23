@@ -21,6 +21,9 @@ Archivos de migración (en orden):
 | `supabase/migrations/20261124000000_operacion_esquema.sql` | §2: columnas y tablas nuevas, funciones auxiliares, triggers |
 | `supabase/migrations/20261124000100_operacion_rls.sql` | §3: RLS de tablas y de Storage, bucket `evidencias` |
 | `supabase/migrations/20261124000200_operacion_realtime.sql` | §4: publicación de Realtime |
+| `supabase/migrations/20261124000400_guardias_backend.sql` | Ajuste de la Fase 10: `is_trusted_backend()` (§2.0) y las guardias de permiso lo respetan |
+| `supabase/migrations/20261124000500_revocar_funciones_internas.sql` | Ajuste de seguridad de la Fase 10: revoca EXECUTE de funciones internas (§2.0) |
+| `supabase/migrations/20261124000300_capture_progress_id.sql` | Ajuste de la Fase 10: `capture_progress` recibe el id de la captura (`p_capture`) para que las fotos se suban antes a su carpeta |
 
 Las capacidades nuevas (§5) se aplican con `npm run db:seed` (idempotente) y no con migración, porque los roles son datos.
 
@@ -39,6 +42,26 @@ Storage: bucket privado "evidencias"
   {org}/{obra}/incidencias/{incidencia}/{uuid}.jpg
   {org}/{obra}/avance/{semana}/{captura}/{uuid}.jpg
 ```
+
+## 2.0 Backend de confianza (ajuste de la Fase 10, `20261124000400_guardias_backend.sql`)
+
+El cliente admin (`service_role`) y la conexión directa de los scripts (sesión `postgres`) no tienen `auth.uid()`, así que `has_capability()` es falso para ellos. Las guardias de **permiso** de `guard_incident_update`, `guard_user_update` y `apply_progress_capture` se omiten cuando `is_trusted_backend()` es verdadero. Las guardias de **integridad** (transiciones, motivo, foto de solución, semana existente en el programa, límites de fotos, roles del sistema) aplican a todos. `anon` no es de confianza.
+
+```text
+create or replace function public.is_trusted_backend() returns boolean language sql stable as $$
+  select session_user = 'postgres' or coalesce(auth.role(), '') = 'service_role'
+$$;
+```
+(Las versiones finales de las tres funciones están en esa migración; el §2 conserva la versión original para leer la lógica completa.)
+
+**Por qué no se puede falsificar:**
+- `session_user` es el rol con el que se abrió la conexión. Por la API, PostgREST se conecta como `authenticator` y luego hace `SET ROLE anon|authenticated`; `session_user` sigue siendo `authenticator`. Solo los scripts con `DATABASE_URL` (fuera del alcance de los usuarios) tienen `session_user = 'postgres'`.
+- `auth.role()` lee `request.jwt.claim.role` / `request.jwt.claims`, que PostgREST fija al inicio de cada petición a partir del JWT **verificado con la clave del proyecto**. Los encabezados del cliente van a `request.headers`, no a los claims. `set_config` está en `pg_catalog`, que no se expone por RPC, y ninguna función de `public` llama `set_config` con datos del usuario.
+- `is_trusted_backend()` no es `SECURITY DEFINER` y su EXECUTE está revocado para `public`, `anon` y `authenticated`; solo la llaman los triggers (que corren como `postgres`).
+
+**Funciones revocadas** (`20261124000500_revocar_funciones_internas.sql`): `is_trusted_backend`, `notify_incident` (era `SECURITY DEFINER` y por RPC permitía crear notificaciones con texto libre para cualquier usuario) y todas las funciones de trigger. `capture_progress` queda solo para `authenticated`. Siguen ejecutables por todos las que evalúan las políticas RLS: `current_org_id`, `has_capability`, `is_project_member`, `can_see_project_incidents` e `incident_transition_allowed`.
+
+Prueba: `tests/db/operacion.test.ts` caso 22 (RPC prohibidas, inserción directa en `notifications`, `set_config` por RPC, encabezados con rol falso y `anon`).
 
 ## 2. Esquema – `20261124000000_operacion_esquema.sql`
 
@@ -406,11 +429,15 @@ create trigger progress_photos_guard before insert on public.progress_photos
   for each row execute function public.guard_progress_photo();
 
 -- Captura y fotos en una sola transacción (el mínimo de 1 foto se valida aquí).
--- Las imágenes ya se subieron a Storage; si esta función falla, la acción borra esos objetos.
+-- Las imágenes ya se subieron a Storage en {org}/{obra}/avance/{semana}/{p_capture}/…, por eso el
+-- navegador genera el id de la captura (crypto.randomUUID()) antes de subir y lo pasa aquí.
+-- Si esta función falla, la acción borra esos objetos.
+-- (Versión aplicada en 20261124000300_capture_progress_id.sql; la primera versión generaba el id
+--  dentro de la función y no permitía construir la ruta de las fotos.)
 create or replace function public.capture_progress(
-  p_project uuid, p_week int, p_actual numeric, p_note text, p_photos jsonb
+  p_capture uuid, p_project uuid, p_week int, p_actual numeric, p_note text, p_photos jsonb
 ) returns uuid language plpgsql security invoker set search_path = public as $$
-declare cap_id uuid := gen_random_uuid(); ph jsonb;
+declare cap_id uuid := p_capture; ph jsonb;
 begin
   if jsonb_array_length(coalesce(p_photos, '[]'::jsonb)) not between 1 and 5 then
     raise exception 'Agrega de 1 a 5 fotos de avance' using errcode = 'P0001';

@@ -53,7 +53,7 @@ export function CsvUploadCard({ kind }: { kind: CsvKind }) {
         toast.error(r.error)
         return
       }
-      const message = importResultMessage(r.cargadas, r.total, r.filasConError)
+      const message = importResultMessage(r.cargadas, r.total, r.filasConError, r.conservadas)
       toast.success(message, { description: `Tiempo de carga: ${r.ms.toLocaleString("es-MX")} ms` })
       setResult(r)
     })
@@ -168,7 +168,7 @@ export function CsvUploadCard({ kind }: { kind: CsvKind }) {
 
         {result && (
           <p role="status" className="text-sm font-medium" data-testid={`result-${kind}`}>
-            {importResultMessage(result.cargadas, result.total, result.filasConError)}
+            {importResultMessage(result.cargadas, result.total, result.filasConError, result.conservadas)}
           </p>
         )}
       </CardContent>

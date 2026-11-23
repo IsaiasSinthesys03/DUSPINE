@@ -13,6 +13,7 @@ import {
   META_INCIDENCIAS,
   META_SEMANAS,
   STORAGE_BUCKET,
+  EVIDENCE_BUCKET,
   UPSERT_BATCH_SIZE,
 } from './config'
 import {
@@ -25,6 +26,7 @@ import {
   type RowError,
 } from './parse-csv'
 import { assignFolios } from './folios'
+import { preserveCaptured } from './preserve-captured'
 import {
   detectProjectCode,
   documentStoragePath,
@@ -87,7 +89,7 @@ export async function previewCsv(kind: CsvKind, text: string): Promise<PreviewRe
 // ─── Importación ────────────────────────────────────────────────────────────
 
 export type ImportResult =
-  | { ok: true; total: number; cargadas: number; errores: RowError[]; filasConError: number; ms: number }
+  | { ok: true; total: number; cargadas: number; errores: RowError[]; filasConError: number; conservadas: number; ms: number }
   | { ok: false; error: string }
 
 export async function importCsv(kind: CsvKind, text: string, fileName: string): Promise<ImportResult> {
@@ -108,11 +110,15 @@ export async function importCsv(kind: CsvKind, text: string, fileName: string): 
   const result = parse(kind, text, [...projects.keys()])
   if (result.errorArchivo) return { ok: false, error: result.errorArchivo }
 
-  const saveError =
-    kind === 'programa'
-      ? await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, [...projects.keys()]).validas)
-      : await saveIncidents(supabase, ctx, projects, parseIncidentsCsv(text, [...projects.keys()]).validas)
-  if (saveError) return { ok: false, error: saveError }
+  let conservadas = 0
+  if (kind === 'programa') {
+    const saved = await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, [...projects.keys()]).validas)
+    if (typeof saved === 'string') return { ok: false, error: saved }
+    conservadas = saved.preserved
+  } else {
+    const saveError = await saveIncidents(supabase, ctx, projects, parseIncidentsCsv(text, [...projects.keys()]).validas)
+    if (saveError) return { ok: false, error: saveError }
+  }
 
   const filasConError = countErrorRows(result.errores)
   const { error: batchError } = await supabase.from('import_batches').insert({
@@ -134,6 +140,7 @@ export async function importCsv(kind: CsvKind, text: string, fileName: string): 
     cargadas: result.validas.length,
     errores: result.errores,
     filasConError,
+    conservadas,
     ms: Math.round((performance.now() - t0) * 100) / 100,
   }
 }
@@ -143,24 +150,43 @@ async function saveSchedule(
   ctx: UserContext,
   projects: Map<string, string>,
   rows: ReturnType<typeof parseScheduleCsv>['validas']
-): Promise<string | null> {
+): Promise<string | { preserved: number }> {
   const now = new Date().toISOString()
-  const records = rows.map((r) => ({
-    organization_id: ctx.organizationId,
-    project_id: projects.get(r.code)!,
-    week: r.week,
-    week_start: r.weekStart,
-    planned_progress: r.plannedProgress,
-    actual_progress: r.actualProgress,
-    updated_at: now,
-  }))
+  const projectIds = [...new Set(rows.map((r) => projects.get(r.code)!))]
+
+  // Semanas capturadas en el panel: conservan su avance real (también lo garantiza guard_schedule_update)
+  const { data: captured, error: capErr } = await supabase
+    .from('project_schedule')
+    .select('project_id, week, actual_progress')
+    .eq('organization_id', ctx.organizationId)
+    .eq('actual_source', 'panel')
+    .in('project_id', projectIds.length ? projectIds : ['00000000-0000-0000-0000-000000000000'])
+  if (capErr) return `No se pudo leer el programa actual: ${capErr.message}`
+
+  const { rows: records, preserved } = preserveCaptured(
+    rows.map((r) => ({
+      organization_id: ctx.organizationId,
+      project_id: projects.get(r.code)!,
+      week: r.week,
+      week_start: r.weekStart,
+      planned_progress: r.plannedProgress,
+      actual_progress: r.actualProgress,
+      actual_source: 'csv' as 'csv' | 'panel',
+      updated_at: now,
+    })),
+    (captured ?? []).map((c) => ({
+      projectId: c.project_id,
+      week: c.week,
+      actual: c.actual_progress === null ? null : Number(c.actual_progress),
+    }))
+  )
   for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
     const { error } = await supabase
       .from('project_schedule')
       .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,week' })
     if (error) return `No se pudo guardar el programa: ${error.message}`
   }
-  return null
+  return { preserved }
 }
 
 async function saveIncidents(
@@ -179,7 +205,8 @@ async function saveIncidents(
 
   const withFolio = assignFolios(
     rows.map((r) => ({ ...r, projectId: projects.get(r.code)! })),
-    existing
+    // folio nunca es nulo en la base (trigger + check); el tipo generado lo marca opcional
+    existing.map((e) => ({ ...e, folio: e.folio ?? 0 }))
   )
   const records = withFolio.map((r) => {
     return {
@@ -193,6 +220,7 @@ async function saveIncidents(
       title: r.title,
       description: r.description,
       estimated_cost: r.estimatedCost,
+      source: 'csv' as const,
       created_by: ctx.userId,
     }
   })
@@ -337,11 +365,20 @@ export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
   const supabase = await createClient()
   const org = ctx.organizationId
 
-  const count = async (table: 'project_schedule' | 'incidents' | 'documents') => {
+  const count = async (table: 'project_schedule' | 'documents') => {
     const { count: n } = await supabase
       .from(table)
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', org)
+    return n ?? 0
+  }
+  // El Hito 1 cuenta solo las incidencias cargadas por CSV; las del panel no entran en "50 de 50"
+  const countCsvIncidents = async () => {
+    const { count: n } = await supabase
+      .from('incidents')
+      .select('*', { count: 'exact', head: true })
+      .eq('organization_id', org)
+      .eq('source', 'csv')
     return n ?? 0
   }
   const countReady = async () => {
@@ -355,7 +392,7 @@ export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
 
   const [semanas, incidencias, documentos, documentosListos, batches] = await Promise.all([
     count('project_schedule'),
-    count('incidents'),
+    countCsvIncidents(),
     count('documents'),
     countReady(),
     supabase
@@ -447,23 +484,48 @@ export async function resetDemoData(confirmacion: string): Promise<{ ok: boolean
   const admin = createAdminClient()
   const org = ctx.organizationId
 
-  // Objetos de Storage: {org}/{code}/{archivo}
-  const { data: folders } = await admin.storage.from(STORAGE_BUCKET).list(org, { limit: 1000 })
-  const paths: string[] = []
-  for (const folder of folders ?? []) {
-    const { data: files } = await admin.storage.from(STORAGE_BUCKET).list(`${org}/${folder.name}`, { limit: 1000 })
-    for (const f of files ?? []) paths.push(`${org}/${folder.name}/${f.name}`)
-  }
-  for (let i = 0; i < paths.length; i += 100) {
-    const { error } = await admin.storage.from(STORAGE_BUCKET).remove(paths.slice(i, i + 100))
-    if (error) return { ok: false, error: `No se pudieron borrar los archivos: ${error.message}` }
+  // Objetos de Storage de la organización: documentos ({org}/{code}/{archivo}) y evidencias
+  // ({org}/{obra}/incidencias/… y {org}/{obra}/avance/…, en varios niveles)
+  for (const bucket of [STORAGE_BUCKET, EVIDENCE_BUCKET]) {
+    const paths = await listAllObjects(admin, bucket, org)
+    for (let i = 0; i < paths.length; i += 100) {
+      const { error } = await admin.storage.from(bucket).remove(paths.slice(i, i + 100))
+      if (error) return { ok: false, error: `No se pudieron borrar los archivos de ${bucket}: ${error.message}` }
+    }
   }
 
-  for (const table of ['documents', 'incidents', 'project_schedule', 'import_batches', 'ai_usage_logs'] as const) {
+  // Orden: primero lo que depende de otras tablas. Borrar incidents elimina en cascada
+  // incident_events, incident_comments e incident_photos; progress_captures, progress_photos.
+  // Se conservan obras, usuarios, roles y project_members.
+  for (const table of [
+    'notifications',
+    'progress_captures',
+    'documents',
+    'incidents',
+    'project_schedule',
+    'import_batches',
+    'ai_usage_logs',
+  ] as const) {
     const { error } = await admin.from(table).delete().eq('organization_id', org)
     if (error) return { ok: false, error: `No se pudo borrar ${table}: ${error.message}` }
   }
 
   revalidate()
   return { ok: true }
+}
+
+/** Lista recursivamente todos los objetos bajo un prefijo (las carpetas vienen con id null). */
+async function listAllObjects(admin: ReturnType<typeof createAdminClient>, bucket: string, prefix: string): Promise<string[]> {
+  const out: string[] = []
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await admin.storage.from(bucket).list(prefix, { limit: 1000, offset })
+    if (error || !data) break
+    for (const item of data) {
+      const path = `${prefix}/${item.name}`
+      if (item.id === null) out.push(...(await listAllObjects(admin, bucket, path)))
+      else out.push(path)
+    }
+    if (data.length < 1000) break
+  }
+  return out
 }
