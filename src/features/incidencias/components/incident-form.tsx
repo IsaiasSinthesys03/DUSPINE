@@ -1,11 +1,11 @@
 "use client"
 
-import { useTransition } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertTriangle, Camera, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import type { z } from "zod"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,8 @@ import { INCIDENT_PRIORITY_LABELS, INCIDENT_TYPE_LABELS } from "@/lib/enum-label
 import { createIncident, editIncident } from "../actions"
 import { CATEGORIES, incidentCreateSchema, incidentEditSchema, PRIORITIES, todayMx } from "../schemas"
 import type { ProjectOption } from "../queries"
+import { PhotoPicker, type PickerItem } from "@/features/evidencias/components/photo-picker"
+import { uploadIncidentPhoto } from "@/features/evidencias/upload"
 
 // Registro y edición de incidencias (M8 §4.2). Diseñado para 375 px: controles de 44 px o más,
 // una columna y botón fijo abajo en celular.
@@ -46,12 +48,15 @@ export function IncidentForm({
   projects,
   defaults,
   showCost,
+  orgId,
 }: {
   mode: "crear" | "editar"
   incidentId?: string
   projects: ProjectOption[]
   defaults?: Partial<Values>
   showCost: boolean
+  /** Organización del usuario (para la carpeta de las fotos) */
+  orgId?: string
 }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -78,6 +83,10 @@ export function IncidentForm({
     },
   })
   const description = useWatch({ control, name: "description" }) ?? ""
+  // Fotos del problema elegidas antes de registrar: se suben en cuanto existe la incidencia
+  const [photos, setPhotos] = useState<{ file: File; item: PickerItem }[]>([])
+  const setItem = (key: string, patch: Partial<PickerItem>) =>
+    setPhotos((s) => s.map((p) => (p.item.key === key ? { ...p, item: { ...p.item, ...patch } } : p)))
 
   const onSubmit = handleSubmit((values) =>
     startTransition(async () => {
@@ -88,7 +97,22 @@ export function IncidentForm({
       if (mode === "crear") {
         const r = await createIncident(values)
         if (!r.ok) return fail(r)
-        toast.success(`Incidencia ${r.label} registrada`)
+        let uploaded = 0
+        for (const p of photos) {
+          const up = await uploadIncidentPhoto(
+            p.file,
+            { orgId: orgId!, projectId: values.projectId, incidentId: r.id, kind: "problema" },
+            (stage) => setItem(p.item.key, { status: stage })
+          )
+          if (up.ok) {
+            uploaded++
+            setItem(p.item.key, { status: "listo" })
+          } else setItem(p.item.key, { error: up.error })
+        }
+        toast.success(
+          `Incidencia ${r.label} registrada${photos.length ? ` · ${uploaded} de ${photos.length} fotos` : ""}`
+        )
+        if (uploaded < photos.length) toast.error("Algunas fotos no se subieron; agrégalas desde el detalle")
         router.push(`/dashboard/incidencias/${r.id}`)
       } else {
         const r = await editIncident(incidentId!, values)
@@ -192,18 +216,22 @@ export function IncidentForm({
       )}
 
       {mode === "crear" && (
-        // Espacio del PhotoPicker (M9, Fase 13): el aviso de privacidad ya es visible
-        <div className="grid gap-2 rounded-md border border-dashed p-3" data-testid="photo-slot">
-          <p className="text-sm font-medium">Fotos del problema</p>
-          <p className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            No fotografíes rostros ni personas.
-          </p>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-            La carga de fotos se habilita en la siguiente versión del panel.
-          </p>
-        </div>
+        <PhotoPicker
+          label="Fotos del problema"
+          count={photos.length}
+          busy={pending}
+          items={photos.map((p) => p.item)}
+          onFiles={(files) =>
+            setPhotos((s) => [
+              ...s,
+              ...files.map((file, k) => ({
+                file,
+                item: { key: `${Date.now()}-${k}`, name: file.name, status: "se sube al registrar", previewUrl: URL.createObjectURL(file) },
+              })),
+            ])
+          }
+          testId="picker-problema"
+        />
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-10 flex gap-2 border-t bg-background p-3 sm:static sm:justify-end sm:border-0 sm:bg-transparent sm:p-0">

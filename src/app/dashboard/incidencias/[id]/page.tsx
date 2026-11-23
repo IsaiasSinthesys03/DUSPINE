@@ -11,6 +11,8 @@ import { IncidentStatusBadge, PriorityBadge } from "@/features/incidencias/compo
 import { formatDate } from "@/features/incidencias/components/incidents-list"
 import { AssignControl, CommentForm, CostsControl, StatusActions } from "@/features/incidencias/components/incident-actions"
 import { withRole } from "@/features/incidencias/format"
+import { listIncidentPhotos } from "@/features/evidencias/queries"
+import { IncidentPhotos } from "@/features/evidencias/components/incident-photos"
 
 export const dynamic = "force-dynamic"
 
@@ -42,6 +44,14 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
 
   const manage = canManage(ctx)
   const isAssignee = i.assignedTo?.id === ctx.userId
+  const isOpen = i.status === "OPEN"
+  // Mismas reglas que la RLS de incident_photos (04b §3)
+  const photos = await listIncidentPhotos(i.id, i.userNames)
+  const canUpload = {
+    problema: manage || (i.createdBy?.id === ctx.userId && isOpen),
+    solucion: manage || (isAssignee && isOpen),
+  }
+  const deletableIds = photos.filter((p) => manage || (p.uploadedById === ctx.userId && isOpen)).map((p) => p.id)
   const canEdit = manage || (i.createdBy?.id === ctx.userId && i.status === "OPEN")
   const transitions = allowedTransitions(i.status, { canManage: manage, isAssignee, hasSolutionPhoto: i.photos.solucion > 0 })
   const nameOf = (uid: string) => i.userNames[uid] ?? "Usuario"
@@ -96,9 +106,15 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
           )}
           {i.costs && <CostsControl incidentId={i.id} estimated={i.costs.estimated} actual={i.costs.actual} />}
           <p className="whitespace-pre-line text-sm leading-relaxed">{i.description}</p>
-          <p className="text-sm text-muted-foreground" data-testid="photo-counts">
+          <p className="sr-only" data-testid="photo-counts">
             Fotos del problema: {i.photos.problema} · Fotos de la solución: {i.photos.solucion}
           </p>
+          <IncidentPhotos
+            photos={photos}
+            target={{ orgId: ctx.organizationId, projectId: i.projectId, incidentId: i.id }}
+            canUpload={canUpload}
+            deletableIds={deletableIds}
+          />
           <StatusActions incidentId={i.id} transitions={transitions} />
         </CardContent>
       </Card>
