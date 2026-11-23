@@ -1,0 +1,81 @@
+[
+  {
+    "pregunta": "¿Por qué se atrasó la obra B?",
+    "variantes": [
+      "por que se atraso la obra b",
+      "causas del retraso obra b",
+      "atraso puente periferico"
+    ],
+    "respuesta": "La obra B se atrasó por cuatro causas: lluvias del 8 al 10 de septiembre que suspendieron el colado de zapatas e inundaron la excavación del estribo poniente (semanas 6 y 7); una entrega de solo 40% del concreto premezclado por falta de cemento en planta (semana 8); el cambio de profundidad de pilas del estribo oriente de 12 a 15 m, con 6 días de espera de planos (semana 9); y una cuadrilla de fierreros incompleta, 4 de 10 (semana 10).",
+    "fuentes": [
+      {
+        "documento": "ObraB_Bitacora_Sem06.pdf",
+        "pagina": 1
+      },
+      {
+        "documento": "ObraB_Bitacora_Sem08.pdf",
+        "pagina": 1
+      },
+      {
+        "documento": "ObraB_Oficio_CambioEstribo.txt",
+        "pagina": 1
+      }
+    ]
+  },
+  {
+    "pregunta": "¿Cuál es el plan de recuperación de la obra B?",
+    "variantes": [
+      "plan de recuperacion obra b",
+      "como se recupera la obra b"
+    ],
+    "respuesta": "El plan de recuperación de la obra B es un segundo turno durante 6 semanas y una segunda olla de concreto.",
+    "fuentes": [
+      {
+        "documento": "ObraB_Reporte_Sem12.pdf",
+        "pagina": 3
+      }
+    ]
+  },
+  {
+    "pregunta": "¿Cuánto es la penalización por atraso de la obra B?",
+    "variantes": [
+      "penalizacion obra b",
+      "multa por atraso obra b"
+    ],
+    "respuesta": "El contrato de la obra B fija una penalización de 0.5% del monto por cada semana de atraso, sobre un monto de $48,600,000.",
+    "fuentes": [
+      {
+        "documento": "ObraB_Contrato_Resumen.txt",
+        "pagina": 1
+      }
+    ]
+  },
+  {
+    "pregunta": "¿Cómo va la obra C?",
+    "variantes": [
+      "avance obra c",
+      "estado de la obra c"
+    ],
+    "respuesta": "La obra C lleva 79% de avance contra 85% planeado en la semana 12, una desviación de 6 puntos que está dentro de la tolerancia.",
+    "fuentes": [
+      {
+        "documento": "ObraC_Reporte_Sem12.pdf",
+        "pagina": 1
+      }
+    ]
+  },
+  {
+    "pregunta": "¿Pasaron las pruebas de concreto de la obra C?",
+    "variantes": [
+      "pruebas de concreto obra c",
+      "resistencia concreto obra c"
+    ],
+    "respuesta": "Sí. Las pruebas de resistencia del concreto de la obra C dieron 250 kg/cm² a 28 días, que cumple con lo especificado.",
+    "fuentes": [
+      {
+        "documento": "ObraC_Calidad_Pruebas.txt",
+        "pagina": 1
+      }
+    ]
+  }
+]

@@ -8,6 +8,8 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 const nextConfig: NextConfig = {
   experimental: {
     proxyTimeout: 30000,
+    // Subida de documentos (M2): hasta 10 MB por archivo; el cliente envía lotes de ≤ 40 MB
+    serverActions: { bodySizeLimit: "50mb" },
   },
   images: {
     remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost }] : [],

@@ -1,0 +1,469 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { PermissionError, requirePermission, type UserContext } from '@/lib/auth/permissions'
+import {
+  MAX_CSV_BYTES,
+  MAX_DOC_BYTES,
+  MAX_DOC_NAME_LENGTH,
+  MAX_DOCS_PER_UPLOAD,
+  META_DOCUMENTOS,
+  META_INCIDENCIAS,
+  META_SEMANAS,
+  STORAGE_BUCKET,
+  UPSERT_BATCH_SIZE,
+} from './config'
+import {
+  countErrorRows,
+  parseIncidentsCsv,
+  parseScheduleCsv,
+  previewRows,
+  type CsvKind,
+  type ParseResult,
+  type RowError,
+} from './parse-csv'
+import { assignFolios } from './folios'
+import {
+  detectProjectCode,
+  documentStoragePath,
+  normalizeFileName,
+  validateDocumentFile,
+} from './storage-path'
+
+type Supabase = Awaited<ReturnType<typeof createClient>>
+
+function permissionMessage(err: unknown): string {
+  if (err instanceof PermissionError) return err.message
+  throw err
+}
+
+async function projectMap(supabase: Supabase, organizationId: string) {
+  const { data, error } = await supabase
+    .from('projects')
+    .select('id, code')
+    .eq('organization_id', organizationId)
+    .eq('is_active', true)
+  if (error) throw new Error(`No se pudieron leer las obras: ${error.message}`)
+  return new Map(data.map((p) => [p.code.toUpperCase(), p.id]))
+}
+
+function parse(kind: CsvKind, text: string, codes: string[]): ParseResult<unknown> {
+  return kind === 'programa' ? parseScheduleCsv(text, codes) : parseIncidentsCsv(text, codes)
+}
+
+function revalidate() {
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/carga')
+  revalidatePath('/dashboard/documentos')
+}
+
+// ─── Vista previa ───────────────────────────────────────────────────────────
+
+export type PreviewResult = ParseResult<unknown> & { muestra: Record<string, string>[]; filasConError: number }
+
+export async function previewCsv(kind: CsvKind, text: string): Promise<PreviewResult> {
+  const empty = { total: 0, validas: [], errores: [], muestra: [], filasConError: 0 }
+  let ctx: UserContext
+  try {
+    ctx = await requirePermission('datos.cargar')
+  } catch (err) {
+    return { ...empty, errorArchivo: permissionMessage(err) }
+  }
+  if (text.length > MAX_CSV_BYTES) return { ...empty, errorArchivo: 'El archivo supera 2 MB' }
+
+  const supabase = await createClient()
+  const codes = [...(await projectMap(supabase, ctx.organizationId)).keys()]
+  const result = parse(kind, text, codes)
+  return {
+    ...result,
+    validas: [], // la vista previa solo necesita los totales
+    muestra: result.errorArchivo ? [] : previewRows(text, kind, 10),
+    filasConError: countErrorRows(result.errores),
+  }
+}
+
+// ─── Importación ────────────────────────────────────────────────────────────
+
+export type ImportResult =
+  | { ok: true; total: number; cargadas: number; errores: RowError[]; filasConError: number; ms: number }
+  | { ok: false; error: string }
+
+export async function importCsv(kind: CsvKind, text: string, fileName: string): Promise<ImportResult> {
+  const t0 = performance.now()
+  let ctx: UserContext
+  try {
+    ctx = await requirePermission('datos.cargar')
+  } catch (err) {
+    return { ok: false, error: permissionMessage(err) }
+  }
+  if (kind !== 'programa' && kind !== 'incidencias') return { ok: false, error: 'Tipo de archivo no válido' }
+  if (text.length > MAX_CSV_BYTES) return { ok: false, error: 'El archivo supera 2 MB' }
+
+  const supabase = await createClient()
+  const projects = await projectMap(supabase, ctx.organizationId)
+
+  // Se valida otra vez en el servidor: no se confía en la vista previa
+  const result = parse(kind, text, [...projects.keys()])
+  if (result.errorArchivo) return { ok: false, error: result.errorArchivo }
+
+  const saveError =
+    kind === 'programa'
+      ? await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, [...projects.keys()]).validas)
+      : await saveIncidents(supabase, ctx, projects, parseIncidentsCsv(text, [...projects.keys()]).validas)
+  if (saveError) return { ok: false, error: saveError }
+
+  const filasConError = countErrorRows(result.errores)
+  const { error: batchError } = await supabase.from('import_batches').insert({
+    organization_id: ctx.organizationId,
+    kind,
+    file_name: fileName.slice(0, 255),
+    total_rows: result.total,
+    ok_rows: result.validas.length,
+    error_rows: filasConError,
+    errors: result.errores,
+    created_by: ctx.userId,
+  })
+  if (batchError) return { ok: false, error: `Se guardaron los datos pero no el historial: ${batchError.message}` }
+
+  revalidate()
+  return {
+    ok: true,
+    total: result.total,
+    cargadas: result.validas.length,
+    errores: result.errores,
+    filasConError,
+    ms: Math.round((performance.now() - t0) * 100) / 100,
+  }
+}
+
+async function saveSchedule(
+  supabase: Supabase,
+  ctx: UserContext,
+  projects: Map<string, string>,
+  rows: ReturnType<typeof parseScheduleCsv>['validas']
+): Promise<string | null> {
+  const now = new Date().toISOString()
+  const records = rows.map((r) => ({
+    organization_id: ctx.organizationId,
+    project_id: projects.get(r.code)!,
+    week: r.week,
+    week_start: r.weekStart,
+    planned_progress: r.plannedProgress,
+    actual_progress: r.actualProgress,
+    updated_at: now,
+  }))
+  for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
+    const { error } = await supabase
+      .from('project_schedule')
+      .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,week' })
+    if (error) return `No se pudo guardar el programa: ${error.message}`
+  }
+  return null
+}
+
+async function saveIncidents(
+  supabase: Supabase,
+  ctx: UserContext,
+  projects: Map<string, string>,
+  rows: ReturnType<typeof parseIncidentsCsv>['validas']
+): Promise<string | null> {
+  // Folio por obra: las incidencias existentes conservan el suyo; las nuevas toman el siguiente
+  // número después del máximo de la obra, en orden de fecha
+  const { data: existing, error } = await supabase
+    .from('incidents')
+    .select('project_id, occurred_on, title, folio')
+    .eq('organization_id', ctx.organizationId)
+  if (error) return `No se pudieron leer las incidencias: ${error.message}`
+
+  const withFolio = assignFolios(
+    rows.map((r) => ({ ...r, projectId: projects.get(r.code)! })),
+    existing
+  )
+  const records = withFolio.map((r) => {
+    return {
+      organization_id: ctx.organizationId,
+      project_id: r.projectId,
+      folio: r.folio,
+      occurred_on: r.occurredOn,
+      category: r.category,
+      priority: r.priority,
+      status: r.status,
+      title: r.title,
+      description: r.description,
+      estimated_cost: r.estimatedCost,
+      created_by: ctx.userId,
+    }
+  })
+  for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
+    const { error: upsertError } = await supabase
+      .from('incidents')
+      .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,occurred_on,title' })
+    if (upsertError) return `No se pudieron guardar las incidencias: ${upsertError.message}`
+  }
+  return null
+}
+
+// ─── Documentos ─────────────────────────────────────────────────────────────
+
+export type UploadResult =
+  | { ok: true; subidos: number; rechazados: { archivo: string; motivo: string }[] }
+  | { ok: false; error: string }
+
+export async function uploadDocuments(formData: FormData): Promise<UploadResult> {
+  let ctx: UserContext
+  try {
+    ctx = await requirePermission('datos.cargar')
+  } catch (err) {
+    return { ok: false, error: permissionMessage(err) }
+  }
+
+  const files = formData.getAll('archivos').filter((f): f is File => f instanceof File)
+  if (files.length === 0) return { ok: false, error: 'No se recibió ningún archivo' }
+  if (files.length > MAX_DOCS_PER_UPLOAD) {
+    return { ok: false, error: `Máximo ${MAX_DOCS_PER_UPLOAD} archivos por vez` }
+  }
+
+  const supabase = await createClient()
+  // El reemplazo de un documento existente borra su objeto y su fila; los residentes no tienen
+  // permiso de borrado (RLS), así que se usa el cliente admin, ya verificado datos.cargar
+  // y siempre filtrando por la organización del usuario.
+  const admin = createAdminClient()
+  const projects = await projectMap(supabase, ctx.organizationId)
+  const codes = [...projects.keys()]
+
+  const rechazados: { archivo: string; motivo: string }[] = []
+  const seen = new Set<string>()
+  let subidos = 0
+
+  for (const [i, file] of files.entries()) {
+    const fileName = normalizeFileName(file.name)
+    const reject = (motivo: string) => rechazados.push({ archivo: fileName, motivo })
+
+    const check = validateDocumentFile(fileName, file.type, file.size, {
+      maxBytes: MAX_DOC_BYTES,
+      maxNameLength: MAX_DOC_NAME_LENGTH,
+    })
+    if (!check.ok) {
+      reject(check.motivo)
+      continue
+    }
+    if (seen.has(fileName)) {
+      reject('Archivo repetido en esta carga')
+      continue
+    }
+    seen.add(fileName)
+
+    const chosen = String(formData.get(`obra_${i}`) ?? '').toUpperCase()
+    const code = codes.includes(chosen) ? chosen : detectProjectCode(fileName, codes)
+    if (!code) {
+      reject('Elige la obra del documento')
+      continue
+    }
+    const path = documentStoragePath(ctx.organizationId, code, fileName)
+
+    // Reemplazo: si ya existe un documento con ese nombre, se borran su objeto y su fila
+    // (sus fragmentos se borran en cascada)
+    const { data: previous } = await admin
+      .from('documents')
+      .select('id, storage_path')
+      .eq('organization_id', ctx.organizationId)
+      .eq('file_name', fileName)
+      .maybeSingle()
+    if (previous) {
+      await admin.storage.from(STORAGE_BUCKET).remove([previous.storage_path])
+      await admin.from('documents').delete().eq('id', previous.id).eq('organization_id', ctx.organizationId)
+    }
+    // Un objeto huérfano en la misma ruta impediría la subida (no hay política de actualización)
+    await admin.storage.from(STORAGE_BUCKET).remove([path])
+
+    const { error: uploadError } = await supabase.storage
+      .from(STORAGE_BUCKET)
+      .upload(path, file, { contentType: check.mimeType, upsert: true })
+    if (uploadError) {
+      reject(`No se pudo subir: ${uploadError.message}`)
+      continue
+    }
+
+    const { error: insertError } = await supabase.from('documents').insert({
+      organization_id: ctx.organizationId,
+      project_id: projects.get(code)!,
+      file_name: fileName,
+      storage_path: path,
+      mime_type: check.mimeType,
+      size_bytes: file.size,
+      status: 'pendiente',
+      uploaded_by: ctx.userId,
+    })
+    if (insertError) {
+      await admin.storage.from(STORAGE_BUCKET).remove([path])
+      reject(`No se pudo registrar: ${insertError.message}`)
+      continue
+    }
+    subidos++
+  }
+
+  await supabase.from('import_batches').insert({
+    organization_id: ctx.organizationId,
+    kind: 'documentos',
+    file_name: files.length === 1 ? normalizeFileName(files[0].name) : `${files.length} archivos`,
+    total_rows: files.length,
+    ok_rows: subidos,
+    error_rows: rechazados.length,
+    errors: rechazados.map((r, i) => ({ fila: i + 1, columna: r.archivo, motivo: r.motivo })),
+    created_by: ctx.userId,
+  })
+
+  revalidate()
+  return { ok: true, subidos, rechazados }
+}
+
+// ─── Resumen e historial ────────────────────────────────────────────────────
+
+export type HitoUnoSummary = {
+  semanas: number
+  incidencias: number
+  documentos: number
+  documentosListos: number
+  errores: number
+  cumple: boolean
+  pendientes: string[]
+  metas: { semanas: number; incidencias: number; documentos: number }
+}
+
+export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
+  const ctx = await requirePermission('obras.ver')
+  const supabase = await createClient()
+  const org = ctx.organizationId
+
+  const count = async (table: 'project_schedule' | 'incidents' | 'documents') => {
+    const { count: n } = await supabase
+      .from(table)
+      .select('*', { count: 'exact', head: true })
+      .eq('organization_id', org)
+    return n ?? 0
+  }
+  const countReady = async () => {
+    const { count: n } = await supabase
+      .from('documents')
+      .select('*', { count: 'exact', head: true })
+      .eq('organization_id', org)
+      .eq('status', 'listo')
+    return n ?? 0
+  }
+
+  const [semanas, incidencias, documentos, documentosListos, batches] = await Promise.all([
+    count('project_schedule'),
+    count('incidents'),
+    count('documents'),
+    countReady(),
+    supabase
+      .from('import_batches')
+      .select('kind, error_rows, created_at')
+      .eq('organization_id', org)
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ])
+
+  // Errores = suma de error_rows del último lote de cada tipo
+  const latest = new Map<string, number>()
+  for (const b of batches.data ?? []) if (!latest.has(b.kind)) latest.set(b.kind, b.error_rows)
+  const errores = [...latest.values()].reduce((a, b) => a + b, 0)
+
+  const pendientes: string[] = []
+  const compare = (n: number, meta: number, label: string) => {
+    if (n < meta) pendientes.push(`Faltan ${meta - n} ${label}`)
+    if (n > meta) pendientes.push(`Hay ${n - meta} ${label} de más (meta: ${meta})`)
+  }
+  compare(semanas, META_SEMANAS, 'semanas de programa')
+  compare(incidencias, META_INCIDENCIAS, 'incidencias')
+  compare(documentos, META_DOCUMENTOS, 'documentos')
+  if (documentos > 0 && documentosListos < documentos) {
+    pendientes.push(`Faltan ${documentos - documentosListos} documentos por procesar`)
+  }
+  if (errores > 0) pendientes.push(`Los últimos lotes tienen ${errores} errores`)
+
+  return {
+    semanas,
+    incidencias,
+    documentos,
+    documentosListos,
+    errores,
+    cumple: pendientes.length === 0,
+    pendientes,
+    metas: { semanas: META_SEMANAS, incidencias: META_INCIDENCIAS, documentos: META_DOCUMENTOS },
+  }
+}
+
+export type ImportBatch = {
+  id: string
+  createdAt: string
+  kind: 'programa' | 'incidencias' | 'documentos'
+  fileName: string
+  totalRows: number
+  okRows: number
+  errorRows: number
+  errors: RowError[]
+  userName: string
+}
+
+export async function listImportBatches(): Promise<ImportBatch[]> {
+  const ctx = await requirePermission('obras.ver')
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('import_batches')
+    .select('id, created_at, kind, file_name, total_rows, ok_rows, error_rows, errors, user:users(full_name)')
+    .eq('organization_id', ctx.organizationId)
+    .order('created_at', { ascending: false })
+    .limit(20)
+  if (error) throw new Error(`No se pudo leer el historial: ${error.message}`)
+  return data.map((b) => ({
+    id: b.id,
+    createdAt: b.created_at,
+    kind: b.kind as ImportBatch['kind'],
+    fileName: b.file_name,
+    totalRows: b.total_rows,
+    okRows: b.ok_rows,
+    errorRows: b.error_rows,
+    errors: Array.isArray(b.errors) ? (b.errors as RowError[]) : [],
+    userName: b.user?.full_name ?? '',
+  }))
+}
+
+// ─── Reinicio ───────────────────────────────────────────────────────────────
+
+export async function resetDemoData(confirmacion: string): Promise<{ ok: boolean; error?: string }> {
+  let ctx: UserContext
+  try {
+    ctx = await requirePermission('datos.eliminar')
+  } catch (err) {
+    return { ok: false, error: permissionMessage(err) }
+  }
+  if (confirmacion !== 'REINICIAR') return { ok: false, error: 'Escribe REINICIAR para confirmar' }
+
+  // ai_usage_logs y Storage no tienen política de borrado para usuarios: se usa el cliente admin
+  // solo después de verificar datos.eliminar, y siempre filtrando por la organización del usuario
+  const admin = createAdminClient()
+  const org = ctx.organizationId
+
+  // Objetos de Storage: {org}/{code}/{archivo}
+  const { data: folders } = await admin.storage.from(STORAGE_BUCKET).list(org, { limit: 1000 })
+  const paths: string[] = []
+  for (const folder of folders ?? []) {
+    const { data: files } = await admin.storage.from(STORAGE_BUCKET).list(`${org}/${folder.name}`, { limit: 1000 })
+    for (const f of files ?? []) paths.push(`${org}/${folder.name}/${f.name}`)
+  }
+  for (let i = 0; i < paths.length; i += 100) {
+    const { error } = await admin.storage.from(STORAGE_BUCKET).remove(paths.slice(i, i + 100))
+    if (error) return { ok: false, error: `No se pudieron borrar los archivos: ${error.message}` }
+  }
+
+  for (const table of ['documents', 'incidents', 'project_schedule', 'import_batches', 'ai_usage_logs'] as const) {
+    const { error } = await admin.from(table).delete().eq('organization_id', org)
+    if (error) return { ok: false, error: `No se pudo borrar ${table}: ${error.message}` }
+  }
+
+  revalidate()
+  return { ok: true }
+}

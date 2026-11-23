@@ -132,6 +132,13 @@ Pasos de `uploadDocuments`:
 6. Insertar en `documents` con `status='pendiente'`.
 7. Registrar un `import_batches` de tipo `documentos`.
 
+### Notas de implementación (fase 4)
+- **Ruta en Storage sin acentos:** Supabase Storage rechaza llaves con acentos ("Invalid key"). `documents.file_name` conserva el nombre original; `storage_path` usa una versión ASCII (`ObraA_Minuta Comité.txt` → `{org}/A/ObraA_Minuta_Comite.txt`). Los 25 documentos del dataset ya son ASCII.
+- **Reemplazo de documentos:** borrar el objeto y la fila anteriores requiere `datos.eliminar` por RLS, que el residente no tiene. Por eso el reemplazo usa el cliente admin **después** de `requirePermission('datos.cargar')` y filtrando por `organization_id`.
+- **Incidencia repetida en el archivo:** (obra, fecha, título) es la llave única de `incidents`; si se repite dentro del mismo archivo, la segunda fila es error "Incidencia repetida para la obra A en la misma fecha" (de lo contrario el `upsert` del lote fallaría completo).
+- **Número de fila:** el CSV se lee como arreglos (no con `header: true`) para conservar el número de fila de la hoja aunque haya filas vacías intermedias.
+- **Tamaño de la Server Action:** `next.config.ts` sube el límite a 50 MB y el cliente envía los documentos en lotes de ≤ 40 MB.
+
 ## 5. Criterios de aceptación
 - [ ] `programa_obra.csv` → "Se cargaron 36 de 36 filas · 0 errores".
 - [ ] `incidencias.csv` → "Se cargaron 50 de 50 filas · 0 errores".

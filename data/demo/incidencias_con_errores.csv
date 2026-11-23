@@ -1,0 +1,51 @@
+obra,fecha,tipo,prioridad,estado,titulo,descripcion,costo_estimado
+A,2026-08-04,MATERIAL,NORMAL,CLOSED,Faltante de block en lote 12,"El proveedor entregó 1,800 de 2,000 blocks; se completó la entrega al día siguiente.",3200.00
+A,2026-08-11,SEGURIDAD,NORMAL,CLOSED,Personal sin casco en área de cimentación,Dos trabajadores sin casco en la excavación de la vivienda 5. Se dio plática y se registró en bitácora.,0.00
+A,2026-08-18,CALIDAD,NORMAL,CLOSED,Ajuste de niveles en plantilla de vivienda 7,La plantilla quedó 2 cm arriba del nivel de proyecto; se corrigió antes del armado.,-500
+A,2026-08-25,MATERIAL,NORMAL,CLOSED,Faltante menor de block para cimentación,Faltaron 300 blocks para terminar la cimentación de las viviendas 40 a 48.,2400.00
+A,2026-09-01,MANO_DE_OBRA,NORMAL,CLOSED,Ausencia de dos albañiles en frente norte,Dos albañiles faltaron dos días; el residente reasignó personal del frente sur.,0.00
+A,2026-09-09,SEGURIDAD,NORMAL,CLOSED,Uso incompleto de EPP en colado de cadenas,Personal sin guantes ni lentes durante el colado de cadenas de cerramiento.,0.00
+A,2026-09-17,CALIDAD,NORMAL,CLOSED,Muro desplomado en vivienda 21,El muro poniente presentó desplome de 1.5 cm; se demolió y se levantó de nuevo.,4800.00
+A,2026-09-23,MATERIAL,NORMAL,CLOSED,Retraso de un día en entrega de varilla,La varilla de 3/8 llegó un día tarde; no afectó la ruta crítica.,0.00
+A,2026-10-01,PROYECTO,NORMAL,CLOSED,Ajuste de niveles de piso terminado,Se ajustó el nivel de piso terminado de 6 viviendas por drenaje pluvial.,6500.00
+A,2026-10-06,CALIDAD,NORMAL,IN_REVIEW,Revisión de instalaciones hidráulicas en 20 viviendas,"Revisión de tubería hidráulica antes de colar losas de entrepiso, en 20 viviendas.",0.00
+A,2026-10-08,SEGURIDAD,NORMAL,OPEN,Andamio sin rodapié en vivienda 33,El andamio de fachada no tiene rodapié; se solicitó corregir antes de continuar.,900.00
+A,2026-10-13,PROYECTO,NORMAL,OPEN,Cambio de proveedor de ventanas,El comité acordó cambiar el proveedor de ventanas; sin impacto en el plazo.,0.00
+A,2026-10-15,CALIDAD,CRITICAL,OPEN,Fuga en prueba hidrostática de vivienda 14,La prueba hidrostática perdió presión en 30 minutos; se busca la fuga en la losa.,8500.00
+A,2026-10-20,MATERIAL,NORMAL,IN_REVIEW,Faltante de block para muros de azotea,Faltan 450 blocks para pretiles de azotea en las viviendas 1 a 12.,3600.00
+A,2026-10-22,MANO_DE_OBRA,NORMAL,OPEN,Rotación de personal en cuadrilla de acabados,Salieron 3 yeseros de la cuadrilla de acabados; se buscan reemplazos.,0.00
+B,2026-08-05,MATERIAL,NORMAL,CLOSED,Retraso en entrega de acero de refuerzo,El acero de refuerzo para pilas llegó con 2 días de retraso.,0.00
+B,2026-08-12,LLUVIA,NORMAL,CLOSED,Señalización vial incompleta en desvío,Faltaban conos y trafitambos en el desvío del Periférico; se completaron el mismo día.,2800.00
+B,2026-08-19,CALIDAD,NORMAL,CLOSED,Recubrimiento insuficiente en armado de pila 2,El recubrimiento medía 5 cm contra 7.5 cm de proyecto; se colocaron separadores.,1200.00
+B,2026-08-26,MANO_DE_OBRA,NORMAL,CLOSED,Ausencia de operador de retroexcavadora,El operador faltó un día; se trajo un operador de otra obra.,0.00
+B,2026-09-02,MATERIAL,NORMAL,CLOSED,Faltante de cimbra metálica para zapatas,La arrendadora entregó 60% de la cimbra; el resto llegó en 3 días.,7500.00
+B,2026-09-08,CLIMA,CRITICAL,OPEN,Suspensión de colado de zapatas por lluvia,"Lluvias del 8, 9 y 10 de septiembre; se suspende el colado de zapatas del eje 3.",45000.00
+B,2026-09-10,CLIMA,NORMAL,CLOSED,Acceso de ollas bloqueado por lodo,El camino de acceso quedó intransitable para las ollas de concreto; se reforzó con grava.,18000.00
+B,2026-09-15,CLIMA,CRITICAL,OPEN,Inundación de excavación en estribo poniente,"Se inunda la excavación del estribo poniente; 2 días de bombeo, se pierden 4 días efectivos.",62000.00
+B,2026-09-16,MATERIAL,NORMAL,IN_REVIEW,Renta de bombas adicionales para achique,Renta de 2 bombas sumergibles para desaguar la excavación del estribo poniente.,14500.00
+B,2026-09-22,MATERIAL,CRITICAL,OPEN,Entrega parcial de concreto premezclado (40%),El proveedor entrega 40% de lo programado por falta de cemento en planta; se reprograman 2 colados.,85000.00
+B,2026-09-24,PROYECTO,NORMAL,IN_REVIEW,Reprogramación de 2 colados por falta de concreto,Los colados de las zapatas 4 y 5 se mueven a la semana 9.,0.00
+B,2026-09-29,PROYECTO,CRITICAL,OPEN,Cambio de profundidad de pilas en estribo oriente,La supervisión ordena aumentar la profundidad de pilas de 12 m a 15 m por el estudio de mecánica de suelos.,320000.00
+B,2026-09-30,PROYECTO,NORMAL,OPEN,Espera de planos del estribo oriente,Frente del estribo oriente detenido esperando planos; 6 días de espera.,0.00
+B,2026-10-01,SEGURIDAD,NORMAL,CLOSED,Barandal provisional dañado en excavación,Un barandal provisional cayó a la excavación; se repuso y se revisó el resto.,1800.00
+B,2026-10-06,MANO_DE_OBRA,CRITICAL,OPEN,Cuadrilla de fierreros incompleta (4 de 10),Solo 4 de 10 fierreros se presentan; el armado de pilas centrales avanza a menos de la mitad.,38000.00
+B,2026-10-07,MANO_DE_OBRA,NORMAL,OPEN,Solicitud de cuadrilla adicional al subcontratista,Se solicita al subcontratista una cuadrilla adicional de fierreros.,0.00
+B,2026-10-09,CALIDAD,NORMAL,IN_REVIEW,Revisión de traslapes en pilas centrales,La supervisión pide revisar longitudes de traslape en las pilas centrales.,0.00
+B,2026-10-13,PROYECTO,CRITICAL,OPEN,Plazo comprometido por acumulación de retrasos,"Con lluvia, concreto, cambio de pilas y fierreros, la obra acumula 21 puntos de atraso.",0.00
+B,2026-10-14,MATERIAL,NORMAL,CLOSED,Cemento escaso en planta del proveedor,El proveedor confirma abasto normal de cemento a partir de esta semana.,0.00
+B,2026-10-16,SEGURIDAD,NORMAL,IN_REVIEW,Trabajo nocturno sin iluminación suficiente,Para el segundo turno se requieren 4 torres de iluminación adicionales.,22000.00
+B,2026-10-20,MANO_DE_OBRA,CRITICAL,OPEN,Segundo turno sin personal completo,El plan de recuperación pide segundo turno de 6 semanas; falta contratar 12 personas.,56000.00
+B,2026-10-22,CALIDAD,NORMAL,OPEN,Pruebas de concreto pendientes en estribo poniente,Faltan resultados de cilindros a 28 días del estribo poniente.,0.00
+C,2026-08-06,MATERIAL,NORMAL,CLOSED,Anclas de columnas con diámetro incorrecto,Llegaron anclas de 3/4 en lugar de 1 pulgada; el proveedor las cambió en 2 días.,0.00
+C,2026-08-13,SEGURIDAD,NORMAL,CLOSED,Delimitación de zona de izaje incompleta,Faltaba cinta y vigía en la zona de izaje; se corrigió antes del montaje.,600.00
+C,2026-08-27,CALIDAD,NORMAL,CLOSED,Ajuste de niveles en placas base,Tres placas base quedaron 1 cm abajo; se nivelaron con grout.,2200.00
+C,2026-09-02,MANO_DE_OBRA,NORMAL,CLOSED,Retraso de 2 días por grúa no disponible,La grúa de 50 toneladas no llegó; el montaje de columnas metálicas se retrasó 2 días.,9000.00
+C,2026-09-18,SEGURIDAD,NORMAL,CLOSED,,Un montador trabajaba sin línea de vida; se detuvo la actividad y se dio plática.,0.00
+C,2026-09-25,MATERIAL,NORMAL,OPEN,Tornillería faltante para contraventeo,Faltan 120 tornillos A325 para el contraventeo de los ejes 5 a 8.,4300.00
+C,2026-09-30,CALIDAD,NORMAL,IN_REVIEW,Soldadura con porosidad en armadura 4,La inspección visual encontró porosidad en 3 cordones de la armadura 4.,5200.00
+C,2026-10-02,PROYECTO,NORMAL,OPEN,Ajuste de pendiente de cubierta,El cliente pide subir la pendiente de cubierta de 5% a 7%.,0.00
+C,2026-10-07,CLIMA,NORMAL,OPEN,Viento fuerte suspende colocación de lámina,Rachas de viento obligan a suspender la colocación de lámina medio día.,0.00
+C,2026-10-12,CALIDAD,CRITICAL,OPEN,Agrietamiento en firme de concreto zona 3,Aparecen grietas de contracción en el firme de la zona 3; se evalúa sellarlas.,27000.00
+C,2026-10-14,MATERIAL,NORMAL,IN_REVIEW,Malla electrosoldada insuficiente para firme,La malla recibida cubre 85% del área de firme pendiente.,11000.00
+C,2026-10-19,SEGURIDAD,CRITICAL,OPEN,Caída de objeto desde cubierta sin lesionados,Cayó una llave desde la cubierta; no hubo lesionados. Se instala red de protección.,8000.00
+C,2026-10-21,MANO_DE_OBRA,NORMAL,OPEN,Cuadrilla de pisos incompleta,La cuadrilla de firmes llegó con 6 de 9 personas.,0.00
