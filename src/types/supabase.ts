@@ -10,143 +10,64 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
-      ai_document_chunks: {
+      ai_usage_logs: {
         Row: {
-          chunk_index: number
-          chunk_text: string
           created_at: string
-          document_id: string
-          document_url: string
-          embedding: string | null
+          error_message: string | null
           id: string
+          latency_ms: number
+          metadata: Json
           model: string
           organization_id: string
-          provider: string
-          updated_at: string
+          success: boolean
+          task_type: string
+          tokens_in: number | null
+          tokens_out: number | null
+          used_fallback: boolean
+          user_id: string | null
         }
         Insert: {
-          chunk_index: number
-          chunk_text: string
           created_at?: string
-          document_id: string
-          document_url: string
-          embedding?: string | null
+          error_message?: string | null
           id?: string
-          model?: string
-          organization_id: string
-          provider?: string
-          updated_at?: string
+          latency_ms: number
+          metadata?: Json
+          model: string
+          organization_id?: string
+          success: boolean
+          task_type: string
+          tokens_in?: number | null
+          tokens_out?: number | null
+          used_fallback?: boolean
+          user_id?: string | null
         }
         Update: {
-          chunk_index?: number
-          chunk_text?: string
           created_at?: string
-          document_id?: string
-          document_url?: string
-          embedding?: string | null
+          error_message?: string | null
           id?: string
+          latency_ms?: number
+          metadata?: Json
           model?: string
           organization_id?: string
-          provider?: string
-          updated_at?: string
+          success?: boolean
+          task_type?: string
+          tokens_in?: number | null
+          tokens_out?: number | null
+          used_fallback?: boolean
+          user_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "ai_document_chunks_organization_id_fkey"
+            foreignKeyName: "ai_usage_logs_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      ai_embeddings: {
-        Row: {
-          content_hash: string | null
-          content_preview: string | null
-          created_at: string
-          embedding: string | null
-          entity_id: string
-          entity_type: string
-          id: string
-          model: string
-          provider: string
-          updated_at: string
-        }
-        Insert: {
-          content_hash?: string | null
-          content_preview?: string | null
-          created_at?: string
-          embedding?: string | null
-          entity_id: string
-          entity_type: string
-          id?: string
-          model?: string
-          provider?: string
-          updated_at?: string
-        }
-        Update: {
-          content_hash?: string | null
-          content_preview?: string | null
-          created_at?: string
-          embedding?: string | null
-          entity_id?: string
-          entity_type?: string
-          id?: string
-          model?: string
-          provider?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      ai_usage_logs: {
-        Row: {
-          cost_usd: number | null
-          created_at: string | null
-          error_message: string | null
-          id: string
-          latency_ms: number | null
-          metadata: Json | null
-          model: string
-          provider: string
-          success: boolean | null
-          task_type: string
-          tokens_used: number | null
-          user_id: string | null
-        }
-        Insert: {
-          cost_usd?: number | null
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          latency_ms?: number | null
-          metadata?: Json | null
-          model: string
-          provider: string
-          success?: boolean | null
-          task_type: string
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Update: {
-          cost_usd?: number | null
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          latency_ms?: number | null
-          metadata?: Json | null
-          model?: string
-          provider?: string
-          success?: boolean | null
-          task_type?: string
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Relationships: [
           {
             foreignKeyName: "ai_usage_logs_user_id_fkey"
             columns: ["user_id"]
@@ -156,92 +77,133 @@ export type Database = {
           },
         ]
       }
-      audit_logs: {
+      document_chunks: {
         Row: {
-          action: string
-          comment: string | null
+          chunk_index: number
+          content: string
+          created_at: string
+          document_id: string
+          embedding: string
           id: string
-          incident_id: string | null
-          modified_by: string | null
-          new_value: Json | null
-          old_value: Json | null
-          timestamp: string
+          organization_id: string
+          page_number: number
+          project_id: string | null
         }
         Insert: {
-          action: string
-          comment?: string | null
+          chunk_index: number
+          content: string
+          created_at?: string
+          document_id: string
+          embedding: string
           id?: string
-          incident_id?: string | null
-          modified_by?: string | null
-          new_value?: Json | null
-          old_value?: Json | null
-          timestamp?: string
+          organization_id: string
+          page_number: number
+          project_id?: string | null
         }
         Update: {
-          action?: string
-          comment?: string | null
+          chunk_index?: number
+          content?: string
+          created_at?: string
+          document_id?: string
+          embedding?: string
           id?: string
-          incident_id?: string | null
-          modified_by?: string | null
-          new_value?: Json | null
-          old_value?: Json | null
-          timestamp?: string
+          organization_id?: string
+          page_number?: number
+          project_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "audit_logs_incident_id_fkey"
-            columns: ["incident_id"]
+            foreignKeyName: "document_chunks_document_id_fkey"
+            columns: ["document_id"]
             isOneToOne: false
-            referencedRelation: "incidents"
+            referencedRelation: "documents"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "audit_logs_modified_by_fkey"
-            columns: ["modified_by"]
+            foreignKeyName: "document_chunks_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_chunks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
       }
-      incident_photos: {
+      documents: {
         Row: {
-          annotations: Json | null
+          chunk_count: number
+          created_at: string
+          error_message: string | null
+          file_name: string
           id: string
-          incident_id: string
-          photo_type: string
-          photo_url: string
-          uploaded_at: string
+          mime_type: string
+          organization_id: string
+          pages: number | null
+          processed_at: string | null
+          processing_ms: number | null
+          project_id: string | null
+          size_bytes: number
+          status: string
+          storage_path: string
           uploaded_by: string | null
         }
         Insert: {
-          annotations?: Json | null
+          chunk_count?: number
+          created_at?: string
+          error_message?: string | null
+          file_name: string
           id?: string
-          incident_id: string
-          photo_type: string
-          photo_url: string
-          uploaded_at?: string
+          mime_type: string
+          organization_id?: string
+          pages?: number | null
+          processed_at?: string | null
+          processing_ms?: number | null
+          project_id?: string | null
+          size_bytes: number
+          status?: string
+          storage_path: string
           uploaded_by?: string | null
         }
         Update: {
-          annotations?: Json | null
+          chunk_count?: number
+          created_at?: string
+          error_message?: string | null
+          file_name?: string
           id?: string
-          incident_id?: string
-          photo_type?: string
-          photo_url?: string
-          uploaded_at?: string
+          mime_type?: string
+          organization_id?: string
+          pages?: number | null
+          processed_at?: string | null
+          processing_ms?: number | null
+          project_id?: string | null
+          size_bytes?: number
+          status?: string
+          storage_path?: string
           uploaded_by?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "incident_photos_incident_id_fkey"
-            columns: ["incident_id"]
+            foreignKeyName: "documents_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
-            referencedRelation: "incidents"
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "incident_photos_uploaded_by_fkey"
+            foreignKeyName: "documents_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_uploaded_by_fkey"
             columns: ["uploaded_by"]
             isOneToOne: false
             referencedRelation: "users"
@@ -249,117 +211,119 @@ export type Database = {
           },
         ]
       }
-      incidents: {
+      import_batches: {
         Row: {
-          actual_cost: number | null
-          ai_audit_result: Json | null
-          approved_via_whatsapp: boolean | null
-          assigned_at: string | null
-          assigned_to: string | null
-          audio_url: string | null
-          category: string | null
-          closed_at: string | null
-          closed_by: string | null
           created_at: string
-          created_by: string
-          description: string
-          estimated_cost: number
-          folio_number: number
-          gps_coords: unknown
+          created_by: string | null
+          error_rows: number
+          errors: Json
+          file_name: string
           id: string
-          is_billable: boolean
-          location_tag: string | null
-          priority: string
-          project_id: string
-          public_token: string | null
-          rejection_reason: string | null
-          resolution_photo_url: string | null
-          resolution_timestamp: string | null
-          status: string
-          title: string | null
-          updated_at: string
-          whatsapp_approval_timestamp: string | null
+          kind: string
+          ok_rows: number
+          organization_id: string
+          total_rows: number
         }
         Insert: {
-          actual_cost?: number | null
-          ai_audit_result?: Json | null
-          approved_via_whatsapp?: boolean | null
-          assigned_at?: string | null
-          assigned_to?: string | null
-          audio_url?: string | null
-          category?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
           created_at?: string
-          created_by: string
-          description: string
-          estimated_cost?: number
-          folio_number: number
-          gps_coords?: unknown
+          created_by?: string | null
+          error_rows: number
+          errors?: Json
+          file_name: string
           id?: string
-          is_billable?: boolean
-          location_tag?: string | null
-          priority?: string
-          project_id: string
-          public_token?: string | null
-          rejection_reason?: string | null
-          resolution_photo_url?: string | null
-          resolution_timestamp?: string | null
-          status?: string
-          title?: string | null
-          updated_at?: string
-          whatsapp_approval_timestamp?: string | null
+          kind: string
+          ok_rows: number
+          organization_id?: string
+          total_rows: number
         }
         Update: {
-          actual_cost?: number | null
-          ai_audit_result?: Json | null
-          approved_via_whatsapp?: boolean | null
-          assigned_at?: string | null
-          assigned_to?: string | null
-          audio_url?: string | null
-          category?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
           created_at?: string
-          created_by?: string
-          description?: string
-          estimated_cost?: number
-          folio_number?: number
-          gps_coords?: unknown
+          created_by?: string | null
+          error_rows?: number
+          errors?: Json
+          file_name?: string
           id?: string
-          is_billable?: boolean
-          location_tag?: string | null
-          priority?: string
-          project_id?: string
-          public_token?: string | null
-          rejection_reason?: string | null
-          resolution_photo_url?: string | null
-          resolution_timestamp?: string | null
-          status?: string
-          title?: string | null
-          updated_at?: string
-          whatsapp_approval_timestamp?: string | null
+          kind?: string
+          ok_rows?: number
+          organization_id?: string
+          total_rows?: number
         }
         Relationships: [
           {
-            foreignKeyName: "incidents_assigned_to_fkey"
-            columns: ["assigned_to"]
+            foreignKeyName: "import_batches_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "incidents_closed_by_fkey"
-            columns: ["closed_by"]
+            foreignKeyName: "import_batches_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      incidents: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string
+          estimated_cost: number
+          folio: number
+          id: string
+          occurred_on: string
+          organization_id: string
+          priority: string
+          project_id: string
+          status: string
+          title: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          created_by?: string | null
+          description: string
+          estimated_cost?: number
+          folio: number
+          id?: string
+          occurred_on: string
+          organization_id?: string
+          priority: string
+          project_id: string
+          status: string
+          title: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          estimated_cost?: number
+          folio?: number
+          id?: string
+          occurred_on?: string
+          organization_id?: string
+          priority?: string
+          project_id?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
           {
             foreignKeyName: "incidents_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incidents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
@@ -375,128 +339,101 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          logo_url: string | null
           name: string
-          staff_limit: number
-          stripe_customer_id: string | null
-          subscription_activated_at: string | null
-          subscription_plan: string
-          subscription_status: string
-          trial_ends_at: string | null
-          updated_at: string
         }
         Insert: {
           created_at?: string
           id?: string
-          logo_url?: string | null
           name: string
-          staff_limit?: number
-          stripe_customer_id?: string | null
-          subscription_activated_at?: string | null
-          subscription_plan?: string
-          subscription_status?: string
-          trial_ends_at?: string | null
-          updated_at?: string
         }
         Update: {
           created_at?: string
           id?: string
-          logo_url?: string | null
           name?: string
-          staff_limit?: number
-          stripe_customer_id?: string | null
-          subscription_activated_at?: string | null
-          subscription_plan?: string
-          subscription_status?: string
-          trial_ends_at?: string | null
-          updated_at?: string
         }
         Relationships: []
       }
-      project_members: {
+      project_schedule: {
         Row: {
-          assigned_at: string
+          actual_progress: number | null
           id: string
+          organization_id: string
+          planned_progress: number
           project_id: string
-          user_id: string
+          updated_at: string
+          week: number
+          week_start: string
         }
         Insert: {
-          assigned_at?: string
+          actual_progress?: number | null
           id?: string
+          organization_id?: string
+          planned_progress: number
           project_id: string
-          user_id: string
+          updated_at?: string
+          week: number
+          week_start: string
         }
         Update: {
-          assigned_at?: string
+          actual_progress?: number | null
           id?: string
+          organization_id?: string
+          planned_progress?: number
           project_id?: string
-          user_id?: string
+          updated_at?: string
+          week?: number
+          week_start?: string
         }
         Relationships: [
           {
-            foreignKeyName: "project_members_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "project_schedule_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
-            referencedRelation: "projects"
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "project_members_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "project_schedule_project_id_fkey"
+            columns: ["project_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
         ]
       }
       projects: {
         Row: {
-          contingency_budget: number
-          cover_photo_url: string | null
+          code: string
           created_at: string
           end_date: string | null
-          geofence_radius_meters: number | null
           id: string
           is_active: boolean
-          location_address: string | null
-          location_gps: unknown
+          location: string | null
           name: string
           organization_id: string
-          phase: string | null
           start_date: string | null
-          updated_at: string
         }
         Insert: {
-          contingency_budget?: number
-          cover_photo_url?: string | null
+          code: string
           created_at?: string
           end_date?: string | null
-          geofence_radius_meters?: number | null
           id?: string
           is_active?: boolean
-          location_address?: string | null
-          location_gps?: unknown
+          location?: string | null
           name: string
           organization_id: string
-          phase?: string | null
           start_date?: string | null
-          updated_at?: string
         }
         Update: {
-          contingency_budget?: number
-          cover_photo_url?: string | null
+          code?: string
           created_at?: string
           end_date?: string | null
-          geofence_radius_meters?: number | null
           id?: string
           is_active?: boolean
-          location_address?: string | null
-          location_gps?: unknown
+          location?: string | null
           name?: string
           organization_id?: string
-          phase?: string | null
           start_date?: string | null
-          updated_at?: string
         }
         Relationships: [
           {
@@ -510,31 +447,25 @@ export type Database = {
       }
       roles: {
         Row: {
-          capabilities: Json
-          created_at: string
+          capabilities: string[]
           display_name: string
           id: string
-          is_system_role: boolean
+          key: string
           organization_id: string
-          updated_at: string
         }
         Insert: {
-          capabilities?: Json
-          created_at?: string
+          capabilities?: string[]
           display_name: string
           id?: string
-          is_system_role?: boolean
+          key: string
           organization_id: string
-          updated_at?: string
         }
         Update: {
-          capabilities?: Json
-          created_at?: string
+          capabilities?: string[]
           display_name?: string
           id?: string
-          is_system_role?: boolean
+          key?: string
           organization_id?: string
-          updated_at?: string
         }
         Relationships: [
           {
@@ -546,89 +477,48 @@ export type Database = {
           },
         ]
       }
-      user_device_sessions: {
+      schema_migrations: {
         Row: {
-          created_at: string
-          device_fingerprint: string
-          device_label: string | null
-          id: string
-          is_current: boolean
-          last_seen_at: string
-          lock_to_device: boolean
-          user_id: string
+          applied_at: string
+          filename: string
         }
         Insert: {
-          created_at?: string
-          device_fingerprint: string
-          device_label?: string | null
-          id?: string
-          is_current?: boolean
-          last_seen_at?: string
-          lock_to_device?: boolean
-          user_id: string
+          applied_at?: string
+          filename: string
         }
         Update: {
-          created_at?: string
-          device_fingerprint?: string
-          device_label?: string | null
-          id?: string
-          is_current?: boolean
-          last_seen_at?: string
-          lock_to_device?: boolean
-          user_id?: string
+          applied_at?: string
+          filename?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "user_device_sessions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       users: {
         Row: {
-          avatar_url: string | null
           created_at: string
           email: string
-          full_name: string | null
+          full_name: string
           id: string
           is_active: boolean
           organization_id: string
-          phone: string | null
           role_id: string
-          updated_at: string
-          user_type: string
-          whatsapp_phone: string | null
         }
         Insert: {
-          avatar_url?: string | null
           created_at?: string
           email: string
-          full_name?: string | null
+          full_name: string
           id: string
           is_active?: boolean
           organization_id: string
-          phone?: string | null
           role_id: string
-          updated_at?: string
-          user_type: string
-          whatsapp_phone?: string | null
         }
         Update: {
-          avatar_url?: string | null
           created_at?: string
           email?: string
-          full_name?: string | null
+          full_name?: string
           id?: string
           is_active?: boolean
           organization_id?: string
-          phone?: string | null
           role_id?: string
-          updated_at?: string
-          user_type?: string
-          whatsapp_phone?: string | null
         }
         Relationships: [
           {
@@ -647,287 +537,28 @@ export type Database = {
           },
         ]
       }
-      whatsapp_interactions: {
-        Row: {
-          ai_model: string | null
-          ai_provider: string | null
-          ai_response: string | null
-          cost_usd: number | null
-          created_at: string | null
-          error_message: string | null
-          id: string
-          incident_id: string | null
-          latency_ms: number | null
-          message_content: string | null
-          message_type: string | null
-          phone_number: string
-          success: boolean | null
-          tokens_used: number | null
-          user_id: string | null
-        }
-        Insert: {
-          ai_model?: string | null
-          ai_provider?: string | null
-          ai_response?: string | null
-          cost_usd?: number | null
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          incident_id?: string | null
-          latency_ms?: number | null
-          message_content?: string | null
-          message_type?: string | null
-          phone_number: string
-          success?: boolean | null
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Update: {
-          ai_model?: string | null
-          ai_provider?: string | null
-          ai_response?: string | null
-          cost_usd?: number | null
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          incident_id?: string | null
-          latency_ms?: number | null
-          message_content?: string | null
-          message_type?: string | null
-          phone_number?: string
-          success?: boolean | null
-          tokens_used?: number | null
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "whatsapp_interactions_incident_id_fkey"
-            columns: ["incident_id"]
-            isOneToOne: false
-            referencedRelation: "incidents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "whatsapp_interactions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      whatsapp_preferences: {
-        Row: {
-          approval_notifications_enabled: boolean | null
-          briefing_time: string | null
-          critical_alerts_enabled: boolean | null
-          daily_briefing_enabled: boolean | null
-          language: string | null
-          predictive_alerts_enabled: boolean | null
-          timezone: string | null
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          approval_notifications_enabled?: boolean | null
-          briefing_time?: string | null
-          critical_alerts_enabled?: boolean | null
-          daily_briefing_enabled?: boolean | null
-          language?: string | null
-          predictive_alerts_enabled?: boolean | null
-          timezone?: string | null
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          approval_notifications_enabled?: boolean | null
-          briefing_time?: string | null
-          critical_alerts_enabled?: boolean | null
-          daily_briefing_enabled?: boolean | null
-          language?: string | null
-          predictive_alerts_enabled?: boolean | null
-          timezone?: string | null
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "whatsapp_preferences_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      assign_incident: {
-        Args: { p_assigned_to: string; p_incident_id: string }
-        Returns: Json
-      }
-      bulk_update_user_role: {
+      current_org_id: { Args: never; Returns: string }
+      has_capability: { Args: { cap: string }; Returns: boolean }
+      match_document_chunks: {
         Args: {
-          p_new_role_id: string
-          p_old_role_id: string
-          p_user_ids?: string[]
-        }
-        Returns: Json
-      }
-      calculate_available_budget: {
-        Args: { project_uuid: string }
-        Returns: number
-      }
-      calculate_money_at_risk: {
-        Args: { project_uuid: string }
-        Returns: number
-      }
-      calculate_money_recovered: {
-        Args: { project_uuid: string }
-        Returns: number
-      }
-      create_incident: {
-        Args: {
-          p_audio_url?: string
-          p_description: string
-          p_estimated_cost?: number
-          p_gps_coords?: unknown
-          p_location_tag?: string
-          p_priority?: string
-          p_project_id: string
-        }
-        Returns: Json
-      }
-      create_organization_and_owner: {
-        Args: {
-          p_avatar_url?: string
-          p_full_name?: string
-          p_org_name: string
-          p_plan?: string
-        }
-        Returns: Json
-      }
-      current_user_has_capability: {
-        Args: { capability_name: string }
-        Returns: boolean
-      }
-      current_user_in_project: {
-        Args: { project_uuid: string }
-        Returns: boolean
-      }
-      current_user_organization_id: { Args: never; Returns: string }
-      find_similar_incidents: {
-        Args: {
-          incident_uuid: string
+          filter_project_id?: string
           match_count?: number
-          match_threshold?: number
-        }
-        Returns: {
-          created_at: string
-          description: string
-          incident_id: string
-          project_id: string
-          similarity: number
-          status: string
-          title: string
-        }[]
-      }
-      generate_incident_embedding_content: {
-        Args: { incident_uuid: string }
-        Returns: string
-      }
-      generate_public_token: { Args: never; Returns: string }
-      get_ai_cost_by_user: {
-        Args: { end_date?: string; start_date?: string }
-        Returns: {
-          avg_latency_ms: number
-          total_cost_usd: number
-          total_requests: number
-          total_tokens: number
-          user_email: string
-          user_id: string
-          user_name: string
-        }[]
-      }
-      get_ai_provider_stats: {
-        Args: { end_date?: string; start_date?: string }
-        Returns: {
-          avg_latency_ms: number
-          model: string
-          provider: string
-          requests: number
-          success_rate: number
-          task_type: string
-          total_cost_usd: number
-        }[]
-      }
-      get_incident_by_public_token: { Args: { p_token: string }; Returns: Json }
-      get_next_folio_number: { Args: { project_uuid: string }; Returns: number }
-      get_project_financial_summary: {
-        Args: { p_project_uuid: string }
-        Returns: Json
-      }
-      get_whatsapp_approval_rate: {
-        Args: {
-          end_date?: string
-          project_id_param?: string
-          start_date?: string
-        }
-        Returns: {
-          app_approvals: number
-          total_approvals: number
-          whatsapp_approvals: number
-          whatsapp_percentage: number
-        }[]
-      }
-      is_within_geofence: {
-        Args: { incident_coords: unknown; project_uuid: string }
-        Returns: boolean
-      }
-      match_documents: {
-        Args: {
-          filter_org_id?: string
-          match_count?: number
-          match_threshold?: number
           query_embedding: string
         }
         Returns: {
           chunk_id: string
-          chunk_index: number
-          chunk_text: string
+          content: string
           document_id: string
-          document_url: string
-          similarity: number
-        }[]
-      }
-      match_incidents: {
-        Args: {
-          filter_org_id?: string
-          match_count?: number
-          match_threshold?: number
-          query_embedding: string
-        }
-        Returns: {
-          created_at: string
-          description: string
-          incident_id: string
+          file_name: string
+          page_number: number
           project_id: string
           similarity: number
-          status: string
-          title: string
         }[]
-      }
-      update_incident_status: {
-        Args: {
-          p_actual_cost?: number
-          p_comment?: string
-          p_incident_id: string
-          p_new_status: string
-        }
-        Returns: Json
       }
     }
     Enums: {
@@ -947,12 +578,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -976,11 +607,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1001,11 +632,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1026,11 +657,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -1043,11 +674,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

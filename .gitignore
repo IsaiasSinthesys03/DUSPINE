@@ -50,3 +50,6 @@ next-env.d.ts
 
 # supabase
 supabase/.temp
+
+# configuración local de Claude Code
+/.claude/launch.json
