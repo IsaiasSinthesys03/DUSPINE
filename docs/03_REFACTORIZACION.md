@@ -6,8 +6,8 @@
 
 Dejar un proyecto `duspine_web` que:
 
-1. Arranca con `supabase db reset && npm run dev` sin errores.
-2. Permite iniciar sesión y ver un tablero vacío con el menú nuevo.
+1. Arranca con `npm run dev`, y `npm run build` termina sin errores.
+2. Deja el layout con el menú nuevo y un tablero vacío (iniciar sesión se verifica en la fase 2, cuando existan la base y los usuarios).
 3. No contiene el nombre anterior en ningún archivo.
 4. No contiene código de los módulos que quedan fuera del prototipo.
 
@@ -27,24 +27,29 @@ Leyenda: **C** = conservar tal cual · **R** = conservar y renombrar/editar · *
 
 | Archivo | Acción | Detalle |
 |---|---|---|
-| `package.json` | R | `"name": "duspine_web"`. Quitar dependencias de §4. Agregar scripts `test`, `test:e2e`, `check:name`, `db:reset`. |
+| `package.json` | R | `"name": "duspine_web"`. Quitar y agregar dependencias de §4. Scripts: `test`, `test:e2e`, `test:db`, `check:name`, `db:migrate`, `db:seed`, `db:backup`, `gen-types` (ver `02_ARQUITECTURA.md` §6.1; los scripts de base se implementan en la fase 2). |
 | `package-lock.json` | R | Regenerar con `npm install` después de editar `package.json`. |
 | `README.md` | R | Reescribir desde cero: qué es Duspine, requisitos, cómo arrancar (copiar §7 de `02_ARQUITECTURA.md`). Sin créditos ni textos de marketing anteriores. |
-| `next.config.ts` | R | Quitar `remotePatterns` de `*.supabase.co`, `placehold.co` e `images.unsplash.com`; agregar `127.0.0.1` y `localhost` puerto `54321` para imágenes de Storage local. Conservar `proxyTimeout`. |
+| `next.config.ts` | R | Quitar `remotePatterns` de `placehold.co` e `images.unsplash.com`; conservar solo el host del proyecto de Supabase (`<ref>.supabase.co`, tomado de `NEXT_PUBLIC_SUPABASE_URL`) para imágenes de Storage. Conservar `proxyTimeout`. |
 | `components.json`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs` | C | — |
-| `.gitignore` | R | Asegurar `.env*.local`, `supabase/.temp`, `coverage/`, `playwright-report/`. |
+| `.gitignore` | R | Asegurar `.env*` con excepción `!.env.example`, `backups/`, `node_modules`, `supabase/.temp`, `coverage/`, `playwright-report/`. |
+| `.env.example` | N | Claves de `02_ARQUITECTURA.md` §6 sin valores. |
+| `src/app/globals.css` | C | — |
 | `public/*.svg` | E | Íconos de plantilla (`file`, `globe`, `next`, `vercel`, `window`, `placeholder`). Agregar `public/duspine-logo.svg` (puede ser texto "Duspine" en SVG simple). |
 | `src/app/favicon.ico` | R | Reemplazar por uno con la "D" de Duspine (o dejar uno genérico neutro). |
 
 ### 3.2 Supabase
 
+> La base está en un proyecto de Supabase en la nube; no se usa Docker ni `supabase start`. La configuración de Auth que sí aplica se hace en el panel del proyecto: Site URL `http://localhost:3000` y "Confirm email" desactivado.
+
 | Archivo | Acción | Detalle |
 |---|---|---|
-| `supabase/config.toml` | R | `project_id = "duspine_web"`. Revisar `site_url = "http://localhost:3000"`. Habilitar `[storage]`. Desactivar confirmación de correo (`enable_confirmations = false`). |
+| `supabase/config.toml` | R | Solo referencia (la CLI local no se usa): `project_id = "duspine_web"`, `site_url = "http://localhost:3000"`, `enable_confirmations = false`, `[storage]` habilitado. Debe coincidir con lo configurado en el panel. |
+| `supabase/.gitignore` | C | — |
 | `supabase/migrations/20260228000001_add_subscription_status.sql` | E | Suscripciones fuera de alcance. |
 | `supabase/snippets/*` | E | Consultas sueltas. |
-| `supabase/migrations/20261123000000_duspine_base.sql` | N | Ver `04_BASE_DE_DATOS.md`. |
-| `supabase/seed.sql` | N | Ver `04_BASE_DE_DATOS.md`. |
+| `supabase/migrations/20261123000000_duspine_base.sql` | N | Fase 2. Ver `04_BASE_DE_DATOS.md`. |
+| `scripts/db-migrate.mjs`, `scripts/seed.mjs`, `scripts/db-backup.mjs`, `scripts/gen-types.mjs` | N | Fase 2. Ver `02_ARQUITECTURA.md` §6.1. |
 
 ### 3.3 Rutas (`src/app`)
 
@@ -63,7 +68,7 @@ Leyenda: **C** = conservar tal cual · **R** = conservar y renombrar/editar · *
 | `actions/billing.ts` | E | — |
 | `actions/roles.ts` | E | La gestión de roles no está en el prototipo (los roles vienen del seed). |
 | `actions/team.ts` | E | — |
-| `actions/projects.ts` | R | Conservar solo lectura de obras (`listProjects`, `getProject`). Mover a `src/features/riesgo/queries.ts` o `src/features/obras/queries.ts`. |
+| `actions/projects.ts` | R | Conservar solo lectura de obras (`listProjects`, `getProject`). Mover a `src/features/obras/queries.ts`. La regla de riesgo y `getProjectRiskBoard` van en `src/features/riesgo/` (fase 6). |
 | `actions/dashboard.ts` | E | Sus KPIs dependían de columnas y RPC que ya no existen. El tablero nuevo se escribe en M4. |
 | `dashboard/layout.tsx` | R | Conservar estructura de sidebar + header; ver M1. |
 | `dashboard/page.tsx` | R | Reemplazar contenido por un tablero vacío con texto "Carga el programa de obra para ver el estado de las obras" (M4 lo completa). |
@@ -103,13 +108,15 @@ Leyenda: **C** = conservar tal cual · **R** = conservar y renombrar/editar · *
 | `hooks/use-user.tsx` | R | Debe leer `users` + `roles` del esquema nuevo (nombre, rol, permisos). |
 | `hooks/use-capabilities.ts` | R | Usar los permisos nuevos (`obras.ver`, `datos.cargar`…). |
 | `hooks/use-evidence-persistence.ts`, `use-realtime-incidents.ts` | E | — |
-| `lib/supabase/{server,client,admin}.ts` | C | Revisar que `admin.ts` lance error si se importa en cliente (`import 'server-only'`). |
+| `lib/supabase/{server,client}.ts` | C | — |
+| `lib/supabase/admin.ts` | R | Agregar `import 'server-only'` en la primera línea (fase 1). |
 | `lib/supabase/middleware.ts` | E | Duplica a `proxy.ts`. |
 | `lib/auth/permissions.ts` | R | Conservar `checkPermission`/`requirePermission`; leer `roles.capabilities` como `text[]`. Agregar `getCurrentUserContext()` que devuelva `{ userId, organizationId, role, capabilities }`. |
 | `lib/enum-labels.ts` | R | Quitar planes y suscripciones. Dejar estados (`OPEN`→"Abierta", `IN_REVIEW`→"En revisión", `CLOSED`→"Cerrada") y prioridades (`NORMAL`→"Normal", `CRITICAL`→"Crítica"). Agregar tipos de incidencia de `05_DATASET_PRUEBA.md`. |
 | `lib/geoapify.ts`, `lib/offline-storage.ts`, `lib/subscription.ts` | E | — |
 | `lib/validations/roles.ts` | E | — |
 | `lib/utils.ts` | C | — |
+| `src/actions/incidents.ts`, `src/actions/storage.ts` | E | Carpeta `src/actions/` (distinta de `src/app/actions/`), fuera de alcance. |
 | `services/*` | E | Se reemplazan por `src/features/*`. Antes de borrar `services/base.ts`, revisar si su manejo de errores sirve; si sí, moverlo a `lib/result.ts`. |
 | `proxy.ts` | R | Conservar la protección de rutas. Quitar la "Subscription Gate" completa y las rutas públicas `/signup`, `/suspended`, `/r/`. Rutas públicas finales: `/login`, `/forgot-password`, `/reset-password`, `/auth`. |
 | `types/supabase.ts` | R | Regenerar con `npm run gen-types` después de la migración nueva. |
@@ -122,7 +129,11 @@ Leyenda: **C** = conservar tal cual · **R** = conservar y renombrar/editar · *
 | `idb`, `idb-keyval` | Quitar |
 | `react-day-picker` | Quitar si `ui/calendar.tsx` ya no se usa (en ese caso borrar también `calendar.tsx`) |
 | `unpdf`, `papaparse`, `@types/papaparse` | Agregar |
-| `vitest`, `@vitest/coverage-v8`, `@playwright/test`, `server-only` | Agregar |
+| `@supabase/supabase-js`, `server-only` | Agregar |
+| `vitest`, `@vitest/coverage-v8`, `@playwright/test` | Agregar (desarrollo) |
+| `pdf-lib` | Agregar (desarrollo, se usa en la fase 5) |
+| `pg` | Conservar (desarrollo; lo usa `db:migrate`) |
+| Supabase CLI | **No** se instala; `gen-types` la invoca con `npx` |
 
 ## 5. Script de verificación del nombre
 
@@ -153,6 +164,8 @@ También revisar fuera de git: nombre de la carpeta, `supabase/config.toml` (`pr
 - [ ] `npm run check:name` imprime "0 apariciones".
 - [ ] `npm run build`, `npm run lint` y `npx tsc --noEmit` sin errores.
 - [ ] No existe ningún archivo marcado **E** en §3.
-- [ ] `supabase db reset` aplica la migración y el seed sin errores (requiere la fase 2).
-- [ ] Al iniciar sesión como `gerente@duspine.test` se ve el layout con el menú nuevo (aunque las páginas aún estén vacías).
+- [ ] `admin.ts` empieza con `import 'server-only'` y `config.toml` tiene `site_url = "http://localhost:3000"`.
+- [ ] `.gitignore` incluye `.env*` (con `!.env.example`), `backups/` y `node_modules`; existe `.env.example` sin valores.
+
+> Pasan a la fase 2: "`npm run db:migrate` y `npm run db:seed` sin errores" e "iniciar sesión como `gerente@duspine.test` y ver el layout con el menú nuevo".
 - [ ] No queda ninguna referencia a `subscription_status`, `whatsapp`, `geoapify`, `stripe`, `public_token` ni `panic` en `src/` (`git grep -i` de cada una devuelve 0).

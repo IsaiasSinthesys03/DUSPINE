@@ -56,6 +56,8 @@ export async function getProjectRiskBoard(): Promise<{
 5. `logUsage({ taskType: 'risk_rule', model: 'regla', latencyMs: ms, success: true, metadata: { obras: n, umbral } })`, **sin esperar** su resultado (`void`), para no sumar su tiempo.
 6. Orden: primero `riesgo` (desviación de mayor a menor), luego `en_plan`, al final `sin_programa`.
 
+> **Latencia de red:** la base está en Supabase en la nube, así que el tiempo medido incluye la ida y vuelta servidor → Supabase de las consultas del paso 2 (en paralelo). Se mide en cuanto la base esté lista (fase 2) y se reporta; si se acerca a 200 ms, se reduce a una sola consulta (vista o RPC) antes de la fase 6.
+
 ### `features/riesgo/queries.ts` – detalle
 ```ts
 export async function getProjectDetail(projectId: string): Promise<{

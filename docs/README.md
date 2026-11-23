@@ -2,7 +2,7 @@
 
 Esta carpeta contiene todo lo que Claude Code necesita para construir el **panel web administrativo de Duspine** en su versión de **prototipo (PoC frugal)**: el que se presenta en clase para cumplir los 3 hitos del *Plan de Prototipado a Escala*.
 
-El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del proyecto. El prototipo corre completo en una laptop, sin internet y con costo $0.00 MXN.
+El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del proyecto. La aplicación y la IA corren en una laptop; la base de datos está en un proyecto de Supabase en la nube (plan gratuito). Costo $0.00 MXN.
 
 ## Qué hay en cada archivo
 
@@ -30,9 +30,9 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 
 | Fase | Qué se construye | Documento principal | Hito |
 |---|---|---|---|
-| 0 | Preparar el entorno (Docker, Supabase CLI, Ollama, Node) | `02_ARQUITECTURA.md` §7 | — |
+| 0 | Preparar el entorno (Node, Ollama, proyecto de Supabase en la nube) | `02_ARQUITECTURA.md` §7 | — |
 | 1 | Refactorización: renombrar, limpiar y dejar arrancando | `03_REFACTORIZACION.md` | — |
-| 2 | Base de datos local, migración y datos semilla | `04_BASE_DE_DATOS.md` | — |
+| 2 | Base de datos en Supabase (nube): migración, datos semilla y respaldos | `04_BASE_DE_DATOS.md` | — |
 | 3 | Acceso y navegación del panel | `modulos/M1_ACCESO_Y_NAVEGACION.md` | — |
 | 4 | Carga de datos (CSV + documentos) | `modulos/M2_CARGA_DE_DATOS.md` | Hito 1 |
 | 5 | Procesamiento de documentos (fragmentos y embeddings) | `modulos/M3_PROCESAMIENTO_DOCUMENTOS.md` | Hito 1 |
@@ -43,10 +43,10 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 
 ## Decisiones tomadas (resumen)
 
-- **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui + Supabase local (PostgreSQL + pgvector), igual que el panel anterior.
+- **Stack:** Next.js 16 (App Router) + TypeScript + Tailwind v4 + shadcn/ui + Supabase en la nube, plan gratuito (PostgreSQL + pgvector). Sin Docker ni Supabase CLI: las migraciones se aplican con `pg` (`npm run db:migrate`).
 - **IA local con Ollama:** `qwen3:4b` responde (`qwen3:1.7b` en laptops de 8 GB); `qwen3-embedding:0.6b` genera los embeddings (alternativa: `bge-m3`). Ambos modelos de embeddings producen vectores de **1024 dimensiones**.
-- **Sin APIs de pago ni capas gratuitas en la nube.** Todo corre en `localhost`.
+- **Sin APIs de IA de pago ni capas gratuitas de IA en la nube.** Los modelos corren en `localhost` con Ollama; solo la base de datos está en la nube.
 - **Sin app móvil en el prototipo.** Solo el panel web.
 - **Lectura de PDF en Node (`unpdf`)** en lugar de un script de Python, para tener un solo entorno de ejecución.
 
-> **Ajuste pendiente en el reporte del prototipo:** el *Plan de Prototipado a Escala* dice que se reutiliza el panel existente y que los PDF se leen con `pypdf` (Python). Con estas decisiones, conviene actualizar dos frases: "refactorizamos el panel web anterior para crear el panel de Duspine" y "lectura de PDF: unpdf (Node.js), licencia MIT".
+> **Ajuste pendiente en el reporte del prototipo:** el *Plan de Prototipado a Escala* dice que se reutiliza el panel existente y que los PDF se leen con `pypdf` (Python). Con estas decisiones, conviene actualizar dos frases: "refactorizamos el panel web anterior para crear el panel de Duspine" y "lectura de PDF: unpdf (Node.js), licencia MIT". Si el plan dice que la demo es sin internet, cambiarlo por "la IA corre local; la base de datos usa el plan gratuito de Supabase".

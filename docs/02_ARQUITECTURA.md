@@ -2,23 +2,26 @@
 
 ## 1. Vista general
 
-Todo corre en una sola laptop. No hay servicios en la nube.
+La aplicación y la IA corren en la laptop. La base de datos, Auth y Storage están en un proyecto de Supabase en la nube (plan gratuito). No se usa Docker ni la Supabase CLI.
 
 ```text
-┌──────────────────────────── Laptop (sin internet) ────────────────────────────┐
-│                                                                                │
-│  Navegador ──► Next.js 16 (localhost:3000)                                     │
-│                 │  Server Components / Server Actions / Route Handlers         │
-│                 │                                                              │
-│                 ├──► Supabase local (Docker)                                   │
-│                 │      ├─ API REST/Auth  localhost:54321                       │
-│                 │      ├─ PostgreSQL + pgvector  localhost:54322               │
-│                 │      └─ Storage (bucket "documentos")                        │
-│                 │                                                              │
-│                 └──► Ollama (localhost:11434)                                  │
-│                        ├─ qwen3-embedding:0.6b  → embeddings de 1024 dims      │
-│                        └─ qwen3:4b              → respuestas del asistente     │
-└────────────────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────── Laptop ───────────────────────────────┐
+│                                                                    │
+│  Navegador ──► Next.js 16 (localhost:3000)                         │
+│                 │  Server Components / Server Actions              │
+│                 │                                                  │
+│                 ├──► Ollama (localhost:11434)                      │
+│                 │      ├─ qwen3-embedding:0.6b → 1024 dims         │
+│                 │      └─ qwen3:4b             → respuestas        │
+│                 │                                                  │
+│  scripts/*.mjs ─┤  (db:migrate, db:seed, db:backup vía DATABASE_URL)│
+└─────────────────┼──────────────────────────────────────────────────┘
+                  │ HTTPS / PostgreSQL (internet)
+                  ▼
+┌──────── Supabase en la nube (plan gratuito) ────────┐
+│  API REST/Auth · PostgreSQL + pgvector · Storage    │
+│  (bucket "documentos") · Session pooler (:5432)     │
+└─────────────────────────────────────────────────────┘
 ```
 
 ## 2. Decisiones técnicas
@@ -26,15 +29,17 @@ Todo corre en una sola laptop. No hay servicios en la nube.
 | Decisión | Elección | Alternativa descartada | Por qué |
 |---|---|---|---|
 | Framework | Next.js 16 App Router (se conserva) | Proyecto nuevo con FastAPI | Reutiliza autenticación, UI y conexión a Supabase ya probadas |
-| Base de datos | Supabase local con pgvector | SQLite / ChromaDB | Es la misma base que usará producción; RLS y Auth incluidos |
-| Modelo de chat | `qwen3:4b` en Ollama (Apache 2.0) | Gemini free tier, GPT-5 mini | Costo $0, sin internet, coherente con la vuelta técnica |
+| Base de datos | Supabase en la nube (plan gratuito) con pgvector | Supabase local con Docker, SQLite / ChromaDB | Sin Docker en la laptop; es la misma base que usará producción; RLS, Auth y Storage incluidos; costo $0 |
+| Migraciones | `scripts/db-migrate.mjs` con `pg` y tabla `schema_migrations` | Supabase CLI | No requiere instalar la CLI; control explícito y transaccional |
+| Usuarios semilla | `scripts/seed.mjs` con `auth.admin.createUser` (supabase-js) | `INSERT` directo en `auth.users` | Es la vía soportada por Supabase en la nube y no depende de columnas internas de `auth` |
+| Modelo de chat | `qwen3:4b` en Ollama (Apache 2.0) | Gemini free tier, GPT-5 mini | Costo $0, corre local, coherente con la vuelta técnica |
 | Modelo chico | `qwen3:1.7b` | — | Para laptops de 8 GB de RAM |
 | Embeddings | `qwen3-embedding:0.6b` (1024 dims) | `all-MiniLM-L6-v2` | Multilingüe; el MiniLM funciona mal en español |
 | Respaldo de embeddings | `bge-m3` (1024 dims, MIT) | — | Mismo tamaño de vector: no cambia el esquema |
 | Lectura de PDF | `unpdf` en Node (MIT) | `pypdf` en Python | Un solo entorno de ejecución |
 | CSV | `papaparse` (MIT) | Parser manual | Maneja comillas, acentos y BOM |
 | Procesamiento | Server Action síncrona, documento por documento | Cola de trabajos | 25 documentos caben en una sola ejecución |
-| Medición | `performance.now()` en servidor | Medir en el navegador | El hito mide la lógica, no la red |
+| Medición | `performance.now()` en servidor | Medir en el navegador | El hito mide la lógica del servidor, no la red del navegador; **sí incluye** la latencia servidor → Supabase |
 
 ## 3. Estructura de carpetas objetivo
 
@@ -47,13 +52,17 @@ duspine_web/
 │   ├── incidencias.csv
 │   ├── documentos/                    # 25 archivos
 │   └── respaldo_respuestas.json
+├── backups/                           # salida de db:backup (en .gitignore)
 ├── supabase/
-│   ├── config.toml                    # project_id = "duspine_web"
-│   ├── migrations/
-│   │   └── 20261123000000_duspine_base.sql
-│   └── seed.sql
+│   ├── config.toml                    # solo referencia: project_id = "duspine_web", site_url
+│   └── migrations/
+│       └── 20261123000000_duspine_base.sql
 ├── scripts/
-│   └── check-name.mjs                 # verifica 0 apariciones del nombre anterior
+│   ├── check-name.mjs                 # verifica 0 apariciones del nombre anterior
+│   ├── db-migrate.mjs                 # aplica migraciones pendientes con pg
+│   ├── db-backup.mjs                  # pg_dump → backups/AAAA-MM-DD_HHmm.sql
+│   ├── seed.mjs                       # organización, roles, usuarios (admin.createUser) y obras
+│   └── gen-types.mjs                  # lee DATABASE_URL de .env.local y llama a supabase gen types
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx
@@ -71,6 +80,8 @@ duspine_web/
 │   │       ├── asistente/page.tsx     # M5
 │   │       └── metricas/page.tsx      # M6
 │   ├── features/
+│   │   ├── obras/
+│   │   │   └── queries.ts             # listProjects, getProject (lista y detalle)
 │   │   ├── carga/
 │   │   │   ├── schemas.ts             # zod de cada fila de CSV
 │   │   │   ├── parse-csv.ts           # papaparse + validación (pura)
@@ -85,7 +96,7 @@ duspine_web/
 │   │   ├── riesgo/
 │   │   │   ├── config.ts              # UMBRAL_DESVIACION = 10
 │   │   │   ├── evaluate-risk.ts       # regla (pura)
-│   │   │   ├── queries.ts
+│   │   │   ├── queries.ts             # getProjectRiskBoard, getProjectDetail (usa features/obras)
 │   │   │   └── components/
 │   │   ├── asistente/
 │   │   │   ├── prompt.ts              # prompt de sistema
@@ -99,7 +110,7 @@ duspine_web/
 │   │       ├── queries.ts
 │   │       └── components/
 │   ├── lib/
-│   │   ├── supabase/{server.ts,client.ts,admin.ts}
+│   │   ├── supabase/{server.ts,client.ts,admin.ts}   # admin.ts con import 'server-only'
 │   │   ├── auth/permissions.ts        # requirePermission / hasPermission
 │   │   ├── ollama.ts
 │   │   ├── timing.ts
@@ -111,6 +122,7 @@ duspine_web/
 │   └── types/supabase.ts              # generado
 └── tests/
     ├── unit/                          # Vitest
+    ├── db/                            # test:db (RLS y permisos)
     └── e2e/                           # Playwright
 ```
 
@@ -125,7 +137,7 @@ duspine_web/
    - hace `upsert` (programa por `project_id, semana`; incidencias por `project_id, fecha, titulo`);
    - inserta un registro en `import_batches`;
    - `revalidatePath('/dashboard')` y `revalidatePath('/dashboard/carga')`.
-4. La UI muestra "Cargadas X de Y filas · Z errores" y la tabla de errores.
+4. La UI muestra "Se cargaron X de Y filas · Z errores" y la tabla de errores.
 
 ### 4.2 Subida y procesamiento de documentos (M2 + M3)
 1. Subida: el cliente envía los archivos → Server Action `uploadDocuments(formData)` → Storage `documentos/{organization_id}/{project_code}/{archivo}` → fila en `documents` con `status = 'pendiente'`.
@@ -180,10 +192,13 @@ Errores tipados: `OllamaUnavailableError` (no conecta), `OllamaTimeoutError`, `O
 
 ## 6. Variables de entorno (`.env.local`)
 
+Los valores se copian del panel del proyecto de Supabase (Project Settings → API y Database → Connection string → Session pooler). **Nunca se pegan en el chat ni se versionan.**
+
 ```bash
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<la que imprime `supabase start`>
-SUPABASE_SERVICE_ROLE_KEY=<la que imprime `supabase start`>   # solo servidor
+NEXT_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=                  # solo servidor y scripts
+DATABASE_URL=                               # Session pooler: postgresql://postgres.<ref>:<pass>@aws-0-<region>.pooler.supabase.com:5432/postgres
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_CHAT_MODEL=qwen3:4b          # qwen3:1.7b en laptops de 8 GB
 OLLAMA_EMBED_MODEL=qwen3-embedding:0.6b
@@ -191,25 +206,39 @@ ASSISTANT_TIMEOUT_MS=90000
 RISK_THRESHOLD=10
 ```
 
-Se eliminan: `NEXT_PUBLIC_GEOAPIFY_API_KEY` y `NEXT_PUBLIC_APP_URL` (si no se usa). Se entrega un `.env.example` con estas claves y sin valores secretos.
+Se eliminan: `NEXT_PUBLIC_GEOAPIFY_API_KEY` y `NEXT_PUBLIC_APP_URL` (si no se usa). Se entrega un `.env.example` con estas claves y **sin valores**. `.gitignore` ignora `.env*` salvo `!.env.example`.
+
+### 6.1 Scripts de base de datos
+
+| Script | Archivo | Qué hace |
+|---|---|---|
+| `db:migrate` | `scripts/db-migrate.mjs` | Lee `DATABASE_URL` con `process.loadEnvFile('.env.local')`. Crea `public.schema_migrations (filename text primary key, applied_at timestamptz default now())` si no existe, con RLS activada y sin políticas (no se expone por la API). Ejecuta en orden alfabético los `.sql` de `supabase/migrations/` que no estén registrados, cada uno en su propia transacción (`begin` → SQL → `insert into schema_migrations` → `commit`). Imprime cada archivo aplicado; ante el primer error hace `rollback`, muestra el error y termina con código 1. |
+| `db:seed` | `scripts/seed.mjs` | Con supabase-js y `SUPABASE_SERVICE_ROLE_KEY`: inserta organización, roles y obras con `upsert` (ids fijos de `04_BASE_DE_DATOS.md` §4); crea los 3 usuarios con `auth.admin.createUser({ email, password: 'Duspine2026!', email_confirm: true, user_metadata: { full_name } })`; si el correo ya existe, reutiliza su id; inserta `public.users` con `upsert`. Ejecutarlo dos veces no duplica nada. |
+| `db:backup` | `scripts/db-backup.mjs` | `pg_dump "$DATABASE_URL" --no-owner --no-privileges -f backups/AAAA-MM-DD_HHmm.sql`. Requiere `pg_dump` con versión ≥ a la del servidor. `backups/` está en `.gitignore`. |
+| `gen-types` | `scripts/gen-types.mjs` | Carga `.env.local` y ejecuta `npx supabase gen types typescript --db-url "$DATABASE_URL" --schema public > src/types/supabase.ts` (la CLI se descarga con `npx`, no se instala). Se usa un script `.mjs` porque `$DATABASE_URL` no se expande en los scripts de npm en Windows y npm no lee `.env.local`. **Alternativa** si `--db-url` exige Docker en la versión de la CLI: `--project-id <ref>` con `SUPABASE_ACCESS_TOKEN` (token personal) en `.env.local`. |
+| `test:db` | `tests/db/rls.test.ts` | Pruebas de `04_BASE_DE_DATOS.md` §5 contra la base en la nube; crea y **borra al final** la organización y el usuario de prueba. |
 
 ## 7. Preparación del entorno (fase 0)
 
 | Paso | Comando o acción | Verificación |
 |---|---|---|
-| 1 | Instalar Docker Desktop (Windows: con WSL2) | `docker ps` responde |
-| 2 | Instalar Supabase CLI | `supabase --version` |
-| 3 | Instalar Node.js 20 LTS | `node -v` ≥ 20 |
-| 4 | Instalar Ollama | `ollama --version` |
-| 5 | `ollama pull qwen3:4b` (o `qwen3:1.7b`) | `ollama list` lo muestra |
-| 6 | `ollama pull qwen3-embedding:0.6b` (si falla: `ollama pull bge-m3`) | `ollama list` lo muestra |
-| 7 | En `duspine_web`: `npm install` | sin errores |
-| 8 | `supabase start` | imprime URL y llaves |
-| 9 | Copiar llaves a `.env.local` | — |
-| 10 | `supabase db reset` | aplica migración y seed |
+| 1 | Instalar Node.js 20 LTS (≥ 20.12) | `node -v` ≥ 20.12 |
+| 2 | Instalar Ollama | `ollama --version` |
+| 3 | `ollama pull qwen3:4b` (o `qwen3:1.7b`) | `ollama list` lo muestra |
+| 4 | `ollama pull qwen3-embedding:0.6b` (si falla: `ollama pull bge-m3`) | `ollama list` lo muestra |
+| 5 | Instalar el cliente de PostgreSQL (para `pg_dump`) | `pg_dump --version` |
+| 6 | Crear un proyecto nuevo de Supabase (plan gratuito) | el panel muestra el proyecto |
+| 7 | Panel → Authentication: Site URL `http://localhost:3000`, desactivar "Confirm email" | — |
+| 8 | Llenar `.env.local` con las 4 credenciales (§6) | — |
+| 9 | En `duspine_web`: `npm install` | sin errores |
+| 10 | `npm run db:migrate` y `npm run db:seed` | imprime migraciones aplicadas y usuarios creados |
 | 11 | `npm run dev` y entrar como `gerente@duspine.test` | se ve el tablero vacío |
+
+> El plan gratuito pausa el proyecto tras 7 días sin actividad: reactivarlo desde el panel antes de cada sesión de trabajo y de la demo.
 
 ## 8. Dependencias
 
-Se agregan: `unpdf`, `papaparse`, `@types/papaparse`, `vitest`, `@vitest/coverage-v8`, `@playwright/test`.
+Se agregan: `unpdf`, `papaparse`, `@supabase/supabase-js`, `server-only`; de desarrollo: `@types/papaparse`, `vitest`, `@vitest/coverage-v8`, `@playwright/test`, `pdf-lib` (fase 5). Se conserva `pg` (desarrollo). **No** se instala la Supabase CLI (solo se invoca con `npx` en `gen-types`).
+
+Scripts de `package.json`: `dev`, `build`, `start`, `lint`, `test`, `test:e2e`, `test:db`, `check:name`, `db:migrate`, `db:seed`, `db:backup`, `gen-types`.
 Se eliminan (ver `03_REFACTORIZACION.md`): `maplibre-gl`, `idb`, `idb-keyval`, `react-day-picker` (si ya no se usa).

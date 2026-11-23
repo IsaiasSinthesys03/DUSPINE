@@ -52,7 +52,7 @@ A,2,2026-08-10,7,7
 ```
 
 ### Archivo con errores (para probar validaciones)
-`programa_obra_con_errores.csv`: copia del anterior con 4 filas dañadas: obra `D` (no existe), semana `13`, avance real `105`, fecha `2026-13-01`. Resultado esperado: 32 de 36 cargadas, 4 errores.
+`programa_obra_con_errores.csv`: copia del anterior con 4 filas dañadas: obra `D` (no existe), semana `53` (fuera del rango 1–52), avance real `105`, fecha `2026-13-01`. Resultado esperado: 32 de 36 cargadas, 4 errores.
 
 ## 3. `incidencias.csv` (50 filas)
 
@@ -93,7 +93,7 @@ Las obras A y C tienen incidencias normales de obra (faltante de block, revisió
 
 ## 4. Los 25 documentos
 
-Formato del nombre: `Obra{código}_{Tipo}_{Detalle}.{pdf|txt}`. El prefijo `ObraX_` asigna el documento a su obra. Cada PDF debe tener **texto seleccionable** (no escaneado). Total: 12 PDF y 13 TXT.
+Formato del nombre: `Obra{código}_{Tipo}_{Detalle}.{pdf|txt}`. El prefijo `ObraX_` asigna el documento a su obra. Cada PDF debe tener **texto seleccionable** (no escaneado). Total: 11 PDF y 14 TXT.
 
 ### Obra B (10 documentos, la historia del retraso)
 

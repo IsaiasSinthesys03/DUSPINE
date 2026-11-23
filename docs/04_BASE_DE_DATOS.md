@@ -2,6 +2,8 @@
 
 El esquema anterior vivía en la nube y no estaba completo en el repositorio, por lo que **se define un esquema nuevo y limpio** en una sola migración. Toma de base las tablas que ya existían (`organizations`, `users`, `roles`, `projects`, `incidents`, `ai_usage_logs`, fragmentos con vectores) y agrega las que pide el prototipo.
 
+Se aplica a un **proyecto nuevo de Supabase en la nube (plan gratuito)** con `npm run db:migrate` (`scripts/db-migrate.mjs`, ver `02_ARQUITECTURA.md` §6.1). Antes de cualquier migración posterior que altere datos: `npm run db:backup`. La tabla de control `public.schema_migrations` la crea el script (con RLS activada y sin políticas), no esta migración.
+
 ## 1. Diagrama de entidades
 
 ```text
@@ -387,9 +389,18 @@ create policy docs_storage_delete on storage.objects for delete
          and public.has_capability('datos.eliminar'));
 ```
 
-## 4. Datos semilla (`supabase/seed.sql`)
+## 4. Datos semilla (`scripts/seed.mjs`, `npm run db:seed`)
 
 Crea la organización, los 3 roles, los 3 usuarios (con su cuenta de Auth) y las 3 obras. **No** carga programa, incidencias ni documentos: eso se hace en la demostración (Hito 1).
+
+El script usa supabase-js con `SUPABASE_SERVICE_ROLE_KEY` (leída de `.env.local`) y es **idempotente**:
+
+1. `upsert` de la organización y los roles (ids fijos de abajo) y de las obras (`onConflict: 'organization_id,code'`).
+2. Por cada usuario: `auth.admin.createUser({ email, password: 'Duspine2026!', email_confirm: true, user_metadata: { full_name } })`. Si responde que el correo ya existe, se busca su id con `auth.admin.listUsers` y se reutiliza.
+3. `upsert` en `public.users` con el id de Auth, la organización y el rol.
+4. Imprime un resumen: "Organización: 1 · Roles: 3 · Usuarios: 3 · Obras: 3".
+
+Los ids de los usuarios los asigna Auth (ya no son fijos). Valores de referencia (el SQL de organización, roles y obras también puede ir en `supabase/seed/base.sql` y ejecutarse desde el script):
 
 ```sql
 -- Organización
@@ -405,7 +416,14 @@ insert into public.roles (id, organization_id, key, display_name, capabilities) 
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-000000000001', 'cabo', 'Cabo',
    array['obras.ver','asistente.usar']);
 
--- Cuentas de Auth (contraseña: Duspine2026!)
+-- Cuentas de Auth: NO se crean con SQL. Las crea scripts/seed.mjs con auth.admin.createUser.
+-- Datos de los 3 usuarios (correo, nombre, rol):
+--   gerente@duspine.test   · Mariana López (Gerente)  · rol ...a1
+--   residente@duspine.test · Carlos Pérez (Residente) · rol ...a2
+--   cabo@duspine.test      · Luis Canul (Cabo)        · rol ...a3
+
+-- (bloque anterior, solo histórico, no se ejecuta)
+/*
 do $$
 declare
   u record;
@@ -433,6 +451,7 @@ begin
     values (u.id, '00000000-0000-0000-0000-000000000001', u.role_id, u.full_name, u.email);
   end loop;
 end $$;
+*/
 
 -- Obras (deben coincidir con 05_DATASET_PRUEBA.md)
 insert into public.projects (organization_id, code, name, location, start_date, end_date) values
@@ -441,7 +460,7 @@ insert into public.projects (organization_id, code, name, location, start_date, 
   ('00000000-0000-0000-0000-000000000001', 'C', 'Nave industrial Umán', 'Umán, Yucatán', '2026-08-03', '2026-11-27');
 ```
 
-> Si `supabase db reset` falla en `auth.identities` por columnas distintas en la versión local de Supabase, revisar las columnas con `\d auth.identities` y ajustar; en versiones recientes `email` es una columna generada y no se inserta.
+> Con `auth.admin.createUser`, Supabase crea por sí mismo las filas de `auth.users` y `auth.identities`; no se escribe en el esquema `auth` directamente.
 
 ## 5. Pruebas de la base
 
@@ -451,3 +470,5 @@ insert into public.projects (organization_id, code, name, location, start_date, 
 | Permiso de carga | Con la sesión de `cabo@duspine.test`, intentar insertar en `incidents` | Error de RLS |
 | Búsqueda vectorial | Insertar 3 fragmentos con vectores conocidos y llamar `match_document_chunks` | Orden por similitud correcto |
 | Unicidad del programa | Insertar dos veces (obra A, semana 3) con `upsert` | 1 sola fila, con el último valor |
+
+> `npm run test:db` corre contra la base en la nube: todo lo que crea (2.ª organización, usuario de prueba, fragmentos) se borra al terminar, aunque la prueba falle.

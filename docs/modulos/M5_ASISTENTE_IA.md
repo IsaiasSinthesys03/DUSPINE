@@ -120,13 +120,13 @@ export function findFallback(question: string): FallbackEntry | null
 |---|---|
 | Pregunta < 3 o > 500 caracteres | Validación en el formulario: "Escribe una pregunta de 3 a 500 caracteres" |
 | No hay documentos procesados | "Todavía no hay documentos procesados. Ve a Documentos y procésalos." (sin llamar a Ollama) |
-| Ollama apagado al generar el embedding | "No se pudo conectar con Ollama en localhost:11434. Ejecuta \"ollama serve\"." (el respaldo **no** aplica porque no hubo búsqueda; excepción: si la pregunta coincide con el respaldo, se usa) |
+| Ollama apagado al generar el embedding | Si la pregunta coincide con el respaldo, se usa el respaldo (con su insignia y sus fuentes). Si no coincide: "No se pudo conectar con Ollama en localhost:11434. Ejecuta \"ollama serve\"." |
 | Modelo de chat sin descargar | Respaldo si coincide; si no: "Falta el modelo qwen3:4b. Ejecuta \"ollama pull qwen3:4b\"." |
 | Timeout (90 s) | Respaldo si coincide; si no, el mensaje de §3.1 paso 7 |
 
 ## 5. Criterios de aceptación
 - [ ] "¿Por qué se atrasó la obra B?" → la respuesta menciona al menos una de: lluvia, concreto, pilas/estribo, fierreros; y **todas** las fuentes listadas son documentos `ObraB_*` que existen, con página válida.
-- [ ] La búsqueda muestra **< 200 ms** con el dataset cargado (promedio de 5 preguntas).
+- [ ] Con el dataset cargado, **cada** tiempo de búsqueda mostrado es **< 200 ms** y el **promedio de 5 preguntas** es **< 200 ms**. El tiempo incluye la latencia de red hacia Supabase en la nube; se mide en cuanto la base esté lista y se reporta.
 - [ ] "¿Qué temperatura hay en Mérida?" → "No encontré información sobre eso en los documentos cargados." sin tiempo de modelo.
 - [ ] Con la obra C seleccionada, todas las fuentes son `ObraC_*`.
 - [ ] Con Ollama apagado y la pregunta "¿Por qué se atrasó la obra B?", se muestra la respuesta de respaldo con su insignia.

@@ -36,7 +36,7 @@ Página con encabezado "Carga de datos" y cuatro bloques:
    - tabla con las primeras 10 filas;
    - si hay errores: tabla "Fila · Columna · Motivo" (todas las filas con error).
 3. Botón "Cargar N filas válidas" (deshabilitado si N = 0). Llama `importCsv(kind, text, fileName)`.
-4. Resultado con `sonner`: "Se cargaron 36 de 36 filas del programa de obra · 0 errores".
+4. Resultado con `sonner`: "Se cargaron 36 de 36 filas · 0 errores".
 5. Botón "Descargar plantilla" que baja un CSV con el encabezado correcto y una fila de ejemplo.
 
 ### 2.3 Bloque de documentos (3)

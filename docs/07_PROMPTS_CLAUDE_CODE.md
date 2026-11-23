@@ -17,7 +17,7 @@ Después:
 1. Resume en 10 viñetas qué vamos a construir y cuáles son los 3 hitos.
 2. Revisa el código actual en src/ y supabase/ y dime qué diferencias encuentras contra docs/03_REFACTORIZACION.md (archivos que el inventario no menciona o que no existen).
 3. Lista cualquier contradicción o ambigüedad entre los documentos.
-4. Verifica las versiones instaladas: node -v, supabase --version, docker ps, ollama list. Reporta lo que falte.
+4. Verifica las versiones instaladas: node -v, npm -v, pg_dump --version, ollama list. Reporta lo que falte.
 ```
 
 ## Fase 1 – Refactorización
@@ -27,8 +27,10 @@ Ejecuta la refactorización descrita en docs/03_REFACTORIZACION.md.
 Reglas:
 - Sigue el inventario archivo por archivo (C, R, E). Antes de eliminar, confirma con git grep que ningún archivo conservado lo importa; si alguno lo importa, ajusta ese import.
 - Renombra todo a Duspine. Crea scripts/check-name.mjs exactamente como dice §5 y agrega el script "check:name".
-- Edita package.json (nombre, dependencias de §4, scripts test, test:e2e, check:name, db:reset).
+- Edita package.json (nombre, dependencias de §4, scripts de §3.1).
 - Simplifica src/proxy.ts (sin Subscription Gate, rutas públicas de §3.5).
+- Agrega import 'server-only' a src/lib/supabase/admin.ts y pon site_url = "http://localhost:3000" en supabase/config.toml.
+- Ajusta .gitignore (.env* con !.env.example, backups/, node_modules) y crea .env.example sin valores.
 - Deja src/app/dashboard/page.tsx como tablero vacío con el texto indicado.
 - Todavía NO crees la migración ni los módulos M2–M6.
 Al terminar ejecuta: npm install, npm run lint, npx tsc --noEmit, npm run build, npm run check:name, y los git grep de §6. Muéstrame los resultados y la lista de archivos eliminados, renombrados y modificados.
@@ -37,14 +39,14 @@ Al terminar ejecuta: npm install, npm run lint, npx tsc --noEmit, npm run build,
 ## Fase 2 – Base de datos
 
 ```text
-Implementa docs/04_BASE_DE_DATOS.md:
-1. Crea supabase/migrations/20261123000000_duspine_base.sql con el SQL de §3 (puedes corregir errores de sintaxis, pero no cambies nombres de tablas, columnas, permisos ni políticas sin preguntarme).
-2. Crea supabase/seed.sql con §4.
-3. Ajusta supabase/config.toml según docs/03_REFACTORIZACION.md §3.2.
-4. Ejecuta supabase db reset y npm run gen-types.
-5. Crea .env.example con las variables de docs/02_ARQUITECTURA.md §6.
-6. Crea un script tests/db/rls.test.ts (o scripts/test-rls.mjs) que pruebe las 4 pruebas de §5 y agrégalo como "test:db".
-Muéstrame la salida de supabase db reset y de test:db. Si auth.identities falla, revisa sus columnas reales con psql y ajusta el seed.
+Implementa docs/04_BASE_DE_DATOS.md contra el proyecto de Supabase en la nube (credenciales en .env.local; no me las pidas en el chat):
+1. Crea scripts/db-migrate.mjs, scripts/db-backup.mjs, scripts/seed.mjs y scripts/gen-types.mjs según docs/02_ARQUITECTURA.md §6.1, con sus scripts en package.json.
+2. Crea supabase/migrations/20261123000000_duspine_base.sql con el SQL de §3 (puedes corregir errores de sintaxis, pero no cambies nombres de tablas, columnas, permisos ni políticas sin preguntarme).
+3. Ejecuta npm run db:migrate, npm run db:seed (dos veces, para probar que es idempotente) y npm run gen-types.
+4. Crea tests/db/rls.test.ts con las 4 pruebas de §5 (limpiando lo que cree) y agrégalo como "test:db".
+5. Mide la latencia a Supabase: 10 consultas simples desde el servidor y reporta mínimo, promedio y máximo en ms.
+6. Verifica: inicias sesión como gerente@duspine.test y ves el layout con el menú nuevo.
+Muéstrame la salida de db:migrate, db:seed, test:db y la medición de latencia.
 ```
 
 ## Fase 3 – M1 Acceso y navegación
@@ -95,7 +97,7 @@ Implementa docs/modulos/M4_TABLERO_Y_RIESGO.md completo:
 - getProjectRiskBoard y getProjectDetail.
 - Tablero con semáforo, KPIs, tiempo de la regla e insignia < 200 ms.
 - Detalle de obra con gráfica (franja de semanas sobre el umbral), programa e incidencias.
-Con el dataset cargado, verifica los criterios de §5. Recarga el tablero 10 veces y dime los 10 tiempos medidos.
+Con el dataset cargado, verifica los criterios de §5. Recarga el tablero 10 veces y dime los 10 tiempos medidos (incluyen la latencia de red hacia Supabase).
 ```
 
 ## Fase 7 – M5 Asistente IA
@@ -106,7 +108,7 @@ Implementa docs/modulos/M5_ASISTENTE_IA.md completo:
 - Prompt de sistema EXACTO de §3.3 y buildUserPrompt.
 - Respaldo con normalize y findFallback.
 - Interfaz con sugerencias, fuentes con "ver fragmento", marcadores [1] [2] [3] enlazados, tiempos e insignia de respaldo.
-Prueba con Ollama encendido las 3 preguntas de docs/05_DATASET_PRUEBA.md §6 y muéstrame respuesta, fuentes y tiempos de cada una. Después apaga Ollama (o usa un modelo inexistente en .env.local) y prueba el respaldo.
+Prueba con Ollama encendido las 3 preguntas de docs/05_DATASET_PRUEBA.md §6 y muéstrame respuesta, fuentes y tiempos de cada una. Después haz 5 preguntas y reporta cada tiempo de búsqueda y el promedio (incluyen la latencia hacia Supabase). Después apaga Ollama (o usa un modelo inexistente en .env.local) y prueba el respaldo.
 ```
 
 ## Fase 8 – M6 Métricas

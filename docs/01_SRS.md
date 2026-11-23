@@ -23,7 +23,7 @@ El prototipo permite a una constructora (sintética):
 3. Preguntarle a un asistente de IA sobre los documentos y recibir respuestas con cita (documento y página).
 4. Ver los tiempos de cada operación para demostrar que la lógica es rápida.
 
-Todo funciona en una laptop, sin internet y con costo $0.00 MXN.
+La aplicación y los modelos de IA corren en una laptop; la base de datos, la autenticación y el almacenamiento están en un proyecto de Supabase en la nube (plan gratuito). Costo $0.00 MXN.
 
 ### 1.3 Fuera del alcance (no se construye)
 
@@ -73,7 +73,7 @@ El panel se construye refactorizando el panel web anterior del proyecto (Next.js
 | Actor | Rol en el sistema | Puede |
 |---|---|---|
 | Gerente | `gerente` | Todo: ver tablero, cargar datos, procesar documentos, usar el asistente, ver métricas, borrar cargas |
-| Residente | `residente` | Ver tablero, cargar datos, procesar documentos, usar el asistente |
+| Residente | `residente` | Ver tablero, cargar datos, procesar documentos, usar el asistente, ver métricas |
 | Cabo | `cabo` | Ver tablero y usar el asistente (solo lectura) |
 
 Permisos (se guardan como arreglo de texto en `roles.capabilities`):
@@ -92,14 +92,16 @@ Permisos (se guardan como arreglo de texto en `roles.capabilities`):
 | Elemento | Requisito |
 |---|---|
 | Equipo | Laptop con 8 GB de RAM mínimo (16 GB recomendado), 10 GB libres |
-| Sistema | Windows 10/11 con WSL2, macOS 13+ o Linux |
-| Software | Docker Desktop, Supabase CLI, Node.js 20 LTS+, Ollama |
+| Sistema | Windows 10/11, macOS 13+ o Linux |
+| Software | Node.js 20 LTS+ (≥ 20.12 para `process.loadEnvFile`), Ollama, `pg_dump` (cliente de PostgreSQL, para respaldos) |
+| Base de datos | Proyecto de Supabase en la nube, plan gratuito, con credenciales en `.env.local` |
 | Navegador | Chrome o Edge actuales, resolución mínima 1366×768 |
-| Red | No requerida durante la operación |
+| Red | Requerida para conectarse a Supabase; la IA no usa red externa |
 
 ### 2.4 Supuestos y dependencias
 - Ollama está instalado y los modelos `qwen3:4b` (o `qwen3:1.7b`) y `qwen3-embedding:0.6b` ya están descargados antes de la demo.
 - Los datos de prueba siguen exactamente `05_DATASET_PRUEBA.md`.
+- El proyecto de Supabase existe, no está pausado y sus credenciales están en `.env.local`.
 - Una sola organización existe en el prototipo ("Constructora Demo Duspine"), pero el sistema debe seguir aislando datos por organización.
 
 ---
@@ -127,7 +129,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RF-M2-01 | La página "Carga de datos" tiene tres zonas: Programa de obra (CSV), Incidencias (CSV) y Documentos (PDF/TXT, varios a la vez). | A |
 | RF-M2-02 | Antes de guardar un CSV, el sistema muestra una vista previa con las primeras 10 filas, el total de filas y las filas con error. | A |
 | RF-M2-03 | Cada fila de CSV se valida con las reglas de `modulos/M2_CARGA_DE_DATOS.md`. Las filas válidas se guardan; las inválidas se reportan con número de fila, columna y motivo. | A |
-| RF-M2-04 | Al terminar cada carga, el sistema muestra el resultado en números: "Cargadas X de Y filas · Z errores". | A |
+| RF-M2-04 | Al terminar cada carga, el sistema muestra el resultado en números: "Se cargaron X de Y filas · Z errores". | A |
 | RF-M2-05 | Cada carga queda registrada en `import_batches` con tipo, archivo, totales y errores. | A |
 | RF-M2-06 | Volver a cargar el mismo programa de obra **actualiza** las semanas existentes (no duplica). | A |
 | RF-M2-07 | Volver a cargar el mismo CSV de incidencias no duplica filas: se detectan por (obra, fecha, título). | A |
@@ -192,10 +194,10 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 
 | ID | Categoría | Requisito | Cómo se mide |
 |---|---|---|---|
-| RNF-01 | Rendimiento | La regla de riesgo de 3 obras (lectura + cálculo) tarda < 200 ms. | `performance.now()` en servidor, promedio de 10 ejecuciones |
-| RNF-02 | Rendimiento | La búsqueda vectorial de 3 fragmentos (consulta a pgvector) tarda < 200 ms. | Igual que RNF-01 |
+| RNF-01 | Rendimiento | La regla de riesgo de 3 obras (lectura + cálculo) tarda < 200 ms, **incluida la latencia de red hacia Supabase**. | `performance.now()` en servidor; cada valor mostrado < 200 ms y promedio de 10 ejecuciones < 200 ms |
+| RNF-02 | Rendimiento | La búsqueda vectorial de 3 fragmentos (RPC a pgvector) tarda < 200 ms, **incluida la latencia de red hacia Supabase**. | `performance.now()` en servidor; cada valor mostrado < 200 ms y promedio de 5 preguntas < 200 ms |
 | RNF-03 | Rendimiento | La carga de un CSV de 50 filas termina en < 3 s. | Cronómetro de la acción |
-| RNF-04 | Costo | Ninguna llamada de red sale de `localhost`. | Demo en modo avión |
+| RNF-04 | Costo | Las únicas llamadas de red externas van al proyecto de Supabase (plan gratuito); ninguna va a APIs de IA. | Pestaña Red del navegador y registros del servidor; `ai_usage_logs.model` solo contiene modelos locales |
 | RNF-05 | Seguridad | Todas las tablas de negocio tienen RLS por `organization_id`. | Prueba: un usuario de otra organización ve 0 filas |
 | RNF-06 | Seguridad | La llave `service_role` solo existe en el servidor (`SUPABASE_SERVICE_ROLE_KEY` sin prefijo `NEXT_PUBLIC_`). | Revisión de código + búsqueda en el bundle |
 | RNF-07 | Privacidad | No se usan datos reales de CICSA ni de personas. | Revisión del dataset |
@@ -203,7 +205,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RNF-09 | Mantenibilidad | La regla de riesgo, los parsers de CSV y el fragmentador tienen pruebas unitarias con al menos 90% de cobertura de líneas. | `vitest --coverage` |
 | RNF-10 | Calidad | `npm run build`, `npm run lint` y `tsc --noEmit` terminan sin errores. | CI local |
 | RNF-11 | Marca | 0 apariciones del nombre anterior del proyecto en el repositorio. | `npm run check:name` |
-| RNF-12 | Portabilidad | El proyecto arranca desde cero con `supabase db reset && npm run dev` en menos de 5 minutos. | Prueba en una laptop limpia |
+| RNF-12 | Portabilidad | Con un proyecto de Supabase vacío y `.env.local` lleno, el proyecto arranca desde cero con `npm run db:migrate && npm run db:seed && npm run dev` en menos de 5 minutos. | Prueba en una laptop limpia |
 
 ---
 
@@ -212,7 +214,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | Hito | Se acepta si… |
 |---|---|
 | 1. Entrada | Tras cargar `programa_obra.csv`, `incidencias.csv` y los 25 documentos, y procesarlos, el resumen muestra **36 de 36 semanas, 50 de 50 incidencias, 25 de 25 documentos listos y 0 errores**. |
-| 2. Procesamiento | En el tablero, "Regla de riesgo" muestra **< 200 ms**, y en el asistente, "Búsqueda" muestra **< 200 ms** para la pregunta "¿Por qué se atrasó la obra B?". |
+| 2. Procesamiento | En el tablero, "Regla de riesgo" muestra **< 200 ms**. En el asistente, **cada** tiempo de "Búsqueda" mostrado es **< 200 ms** (empezando por "¿Por qué se atrasó la obra B?") y el **promedio de 5 preguntas** es **< 200 ms**. Ambos tiempos incluyen la latencia de red hacia Supabase. |
 | 3. Salida | En el tablero, **la obra B aparece en rojo y A y C en verde**. La respuesta a "¿Por qué se atrasó la obra B?" menciona al menos una causa real del dataset y lista como fuente al menos un documento de la obra B con su página. |
 
 ---

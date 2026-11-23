@@ -26,7 +26,8 @@ El **prototipo frugal (PoC)** del panel web, para demostrar en clase 3 hitos:
 Restricciones **no negociables**:
 
 - **Costo $0.00 MXN.** Prohibido usar APIs de IA de pago o capas gratuitas en la nube (OpenAI, Anthropic, Gemini, Hugging Face Inference, etc.).
-- **Todo en localhost:** Next.js en `:3000`, Supabase local en `:54321`/`:54322`, Ollama en `:11434`. La demo se hace **sin internet**.
+- **IA local, base en la nube gratuita:** Next.js en `localhost:3000` y Ollama en `localhost:11434`. La base de datos, Auth y Storage están en un proyecto de **Supabase en la nube (plan gratuito)**. La demo necesita internet solo para Supabase; ningún dato se envía a APIs de IA.
+- **Credenciales:** viven en `.env.local` (no se versiona). Nunca se piden ni se pegan en el chat; los scripts las leen de ese archivo.
 - **Solo el panel web.** No tocar ni crear la app móvil.
 
 ## 3. Regla de nombre (muy importante)
@@ -44,7 +45,7 @@ npm run check:name   # debe imprimir 0 coincidencias
 | Framework | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript estricto |
 | UI | Tailwind CSS v4, shadcn/ui (Radix), lucide-react, sonner (toasts), recharts |
 | Formularios y validación | react-hook-form + zod |
-| Datos | Supabase local (PostgreSQL 15+ con pgvector), `@supabase/ssr` |
+| Datos | Supabase en la nube, plan gratuito (PostgreSQL + pgvector), `@supabase/ssr`, `@supabase/supabase-js`; migraciones con `pg` (`scripts/db-migrate.mjs`), sin Supabase CLI ni Docker |
 | IA | Ollama local: `qwen3:4b` (chat), `qwen3-embedding:0.6b` (embeddings, 1024 dimensiones) |
 | Lectura de archivos | `unpdf` (PDF), `papaparse` (CSV) |
 | Pruebas | Vitest (unitarias), Playwright (flujo de la demo) |
@@ -52,12 +53,14 @@ npm run check:name   # debe imprimir 0 coincidencias
 ## 5. Comandos
 
 ```bash
-supabase start              # levanta la base local (requiere Docker)
-supabase db reset           # aplica migraciones y seed desde cero
-npm run gen-types           # regenera src/types/supabase.ts desde la base local
+npm run db:migrate          # aplica las migraciones pendientes de supabase/migrations/ (usa DATABASE_URL)
+npm run db:seed             # organización, roles, 3 usuarios y 3 obras (idempotente)
+npm run db:backup           # pg_dump a backups/AAAA-MM-DD_HHmm.sql
+npm run gen-types           # regenera src/types/supabase.ts desde la base en la nube
 npm run dev                 # panel en http://localhost:3000
 npm run test                # Vitest
 npm run test:e2e            # Playwright (flujo de la demo)
+npm run test:db             # pruebas de RLS y permisos contra la base
 npm run check:name          # verifica que no exista el nombre anterior
 ollama serve                # servidor de modelos (si no corre como servicio)
 ollama pull qwen3:4b
@@ -87,23 +90,28 @@ src/
 │   │   └── obras/[id]/page.tsx     # Detalle de obra: curva planeado vs real + incidencias
 │   └── api/                        # solo si un Server Action no alcanza (p. ej. streaming del chat)
 ├── features/                       # lógica por módulo
+│   ├── obras/        (queries.ts: lista y detalle de obras)
 │   ├── carga/        (parsers, validaciones zod, acciones)
 │   ├── documentos/   (extracción, fragmentación, embeddings)
 │   ├── riesgo/       (regla de riesgo, pura y testeable)
 │   ├── asistente/    (búsqueda, prompt, respuesta, respaldo JSON)
 │   └── metricas/     (medición de tiempos, registro de uso)
 ├── lib/
-│   ├── supabase/     (server.ts, client.ts, admin.ts)
+│   ├── supabase/     (server.ts, client.ts, admin.ts con 'server-only')
+│   ├── auth/         (permissions.ts: getCurrentUserContext, hasPermission, requirePermission)
 │   ├── ollama.ts     (cliente HTTP a localhost:11434)
 │   └── timing.ts     (medición con performance.now())
-├── components/ui/    # shadcn, se conserva
+├── components/
+│   ├── ui/           # shadcn, se conserva
+│   └── layout/       # sidebar, header, breadcrumb, no-permission
 └── types/supabase.ts # generado, no editar a mano
 ```
 
 ## 7. Convenciones
 
 - **Idioma:** toda la interfaz, mensajes de error y comentarios en **español de México**. Nombres de variables y funciones en inglés (`evaluateRisk`, `parseIncidentsCsv`).
-- **Datos:** el acceso a la base va en Server Components o Server Actions con el cliente de `lib/supabase/server.ts`. El cliente `admin` (service role) solo se usa en código de servidor para el procesamiento de documentos; nunca se importa en un componente de cliente.
+- **Datos:** el acceso a la base va en Server Components o Server Actions con el cliente de `lib/supabase/server.ts`. El cliente `admin` (service role) solo se usa en código de servidor (procesamiento de documentos, reinicio de datos y `scripts/seed.mjs`); nunca se importa en un componente de cliente.
+- **Migraciones:** cada cambio de esquema es un archivo nuevo en `supabase/migrations/` aplicado con `npm run db:migrate`. Antes de una migración que altere datos, `npm run db:backup`.
 - **Seguridad:** toda tabla nueva tiene `organization_id` y RLS activada. Nunca desactives RLS para "que funcione".
 - **Validación:** todo dato que entra (CSV, formularios, preguntas) se valida con zod antes de tocar la base.
 - **Lógica pura y testeable:** la regla de riesgo, los parsers de CSV y el fragmentador de texto son funciones puras en `features/*` con pruebas en Vitest.
