@@ -185,7 +185,7 @@ export default async function ObraPage({
                 <CardTitle className="text-base">Incidencias</CardTitle>
               </CardHeader>
               <CardContent>
-                <IncidentsTable incidents={incidents} />
+                <IncidentsTable incidents={incidents} showCosts={canSeeCosts} />
               </CardContent>
             </Card>
           </div>
@@ -194,7 +194,7 @@ export default async function ObraPage({
         <TabsContent value="incidencias">
           <Card>
             <CardContent className="pt-6">
-              <IncidentsTable incidents={incidents} />
+              <IncidentsTable incidents={incidents} showCosts={canSeeCosts} />
             </CardContent>
           </Card>
         </TabsContent>

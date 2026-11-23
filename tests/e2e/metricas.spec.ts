@@ -1,7 +1,38 @@
 import { expect, test, type Page } from '@playwright/test'
+import { createClient } from '@supabase/supabase-js'
 
-// M6 – Métricas (docs/modulos/M6_METRICAS.md §5). Solo lectura: usa los registros existentes de ai_usage_logs.
+// M6 – Métricas (docs/modulos/M6_METRICAS.md §5).
+// No depende de asistente.spec.ts ni de OLLAMA_E2E: siembra sus propios registros de vector_search
+// con el cliente admin (marcados con metadata.prueba) y los borra al terminar. La regla de riesgo y
+// la red se registran solas al abrir el tablero durante el inicio de sesión.
 const PASSWORD = 'Duspine2026!'
+const ORG = '00000000-0000-0000-0000-000000000001'
+const MARK = 'metricas.spec'
+
+process.loadEnvFile('.env.local')
+const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  auth: { autoRefreshToken: false, persistSession: false },
+})
+
+async function deleteSeeded() {
+  await admin.from('ai_usage_logs').delete().eq('organization_id', ORG).eq('metadata->>prueba', MARK)
+}
+
+test.beforeAll(async () => {
+  await deleteSeeded()
+  const { error } = await admin.from('ai_usage_logs').insert(
+    [12.4, 8.1, 20.75].map((ms) => ({
+      organization_id: ORG,
+      task_type: 'vector_search',
+      model: 'pgvector',
+      latency_ms: ms,
+      success: true,
+      metadata: { prueba: MARK },
+    }))
+  )
+  if (error) throw error
+})
+test.afterAll(deleteSeeded)
 
 async function login(page: Page, email: string) {
   await page.goto('/login')

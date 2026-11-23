@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { hasPermission, requirePagePermission } from "@/lib/auth/permissions"
 import { cn } from "@/lib/utils"
 import { getProjectRiskBoard } from "@/features/riesgo/queries"
+import { listCriticalOpen } from "@/features/incidencias/queries"
+import { CriticalIncidents } from "@/features/incidencias/components/critical-incidents"
 import { formatDeviation, RiskBadge } from "@/features/riesgo/components/risk-badge"
 import { TimingBadge } from "@/features/riesgo/components/timing-badge"
 
@@ -24,7 +26,7 @@ export default async function DashboardPage() {
   if (!access.ok) return access.element
   const { ctx } = access
 
-  const board = await getProjectRiskBoard()
+  const [board, critical] = await Promise.all([getProjectRiskBoard(), listCriticalOpen(5)])
   const hasSchedule = board.rows.some((r) => r.status !== "sin_programa")
 
   if (!hasSchedule) {
@@ -61,6 +63,8 @@ export default async function DashboardPage() {
           variant={board.totals.criticalOpen > 0 ? "danger" : "default"}
         />
       </div>
+
+      <CriticalIncidents rows={critical} />
 
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>

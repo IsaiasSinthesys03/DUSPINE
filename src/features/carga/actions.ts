@@ -27,6 +27,7 @@ import {
 } from './parse-csv'
 import { assignFolios } from './folios'
 import { preserveCaptured } from './preserve-captured'
+import { rejectPanelConflicts } from './panel-conflicts'
 import {
   detectProjectCode,
   documentStoragePath,
@@ -76,8 +77,12 @@ export async function previewCsv(kind: CsvKind, text: string): Promise<PreviewRe
   if (text.length > MAX_CSV_BYTES) return { ...empty, errorArchivo: 'El archivo supera 2 MB' }
 
   const supabase = await createClient()
-  const codes = [...(await projectMap(supabase, ctx.organizationId)).keys()]
-  const result = parse(kind, text, codes)
+  const projects = await projectMap(supabase, ctx.organizationId)
+  const codes = [...projects.keys()]
+  const result =
+    kind === 'incidencias'
+      ? await withPanelConflicts(supabase, ctx, projects, parseIncidentsCsv(text, codes))
+      : parse(kind, text, codes)
   return {
     ...result,
     validas: [], // la vista previa solo necesita los totales
@@ -107,16 +112,18 @@ export async function importCsv(kind: CsvKind, text: string, fileName: string): 
   const projects = await projectMap(supabase, ctx.organizationId)
 
   // Se valida otra vez en el servidor: no se confía en la vista previa
-  const result = parse(kind, text, [...projects.keys()])
+  const codes = [...projects.keys()]
+  const incidents = kind === 'incidencias' ? await withPanelConflicts(supabase, ctx, projects, parseIncidentsCsv(text, codes)) : null
+  const result = incidents ?? parse(kind, text, codes)
   if (result.errorArchivo) return { ok: false, error: result.errorArchivo }
 
   let conservadas = 0
   if (kind === 'programa') {
-    const saved = await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, [...projects.keys()]).validas)
+    const saved = await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, codes).validas)
     if (typeof saved === 'string') return { ok: false, error: saved }
     conservadas = saved.preserved
   } else {
-    const saveError = await saveIncidents(supabase, ctx, projects, parseIncidentsCsv(text, [...projects.keys()]).validas)
+    const saveError = await saveIncidents(supabase, ctx, projects, incidents!.validas)
     if (saveError) return { ok: false, error: saveError }
   }
 
@@ -187,6 +194,37 @@ async function saveSchedule(
     if (error) return `No se pudo guardar el programa: ${error.message}`
   }
   return { preserved }
+}
+
+/**
+ * Quita de las filas válidas las que coinciden con una incidencia registrada en el panel
+ * (misma obra, fecha y título) y las agrega como error. Así el CSV nunca convierte una
+ * incidencia del panel en una del CSV.
+ */
+async function withPanelConflicts(
+  supabase: Supabase,
+  ctx: UserContext,
+  projects: Map<string, string>,
+  parsed: ReturnType<typeof parseIncidentsCsv>
+): Promise<ReturnType<typeof parseIncidentsCsv>> {
+  if (parsed.errorArchivo || parsed.validas.length === 0) return parsed
+  const { data } = await supabase
+    .from('incidents')
+    .select('project_id, occurred_on, title, folio')
+    .eq('organization_id', ctx.organizationId)
+    .eq('source', 'panel')
+  const codeById = new Map([...projects].map(([code, id]) => [id, code]))
+  const { validas, errores } = rejectPanelConflicts(
+    parsed.validas,
+    (data ?? []).map((p) => ({
+      projectId: p.project_id,
+      occurredOn: p.occurred_on,
+      title: p.title,
+      label: `${codeById.get(p.project_id) ?? '?'}-${p.folio}`,
+    })),
+    projects
+  )
+  return { ...parsed, validas, errores: [...parsed.errores, ...errores].sort((a, b) => a.fila - b.fila) }
 }
 
 async function saveIncidents(

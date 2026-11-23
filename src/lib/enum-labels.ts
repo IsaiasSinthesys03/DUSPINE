@@ -9,6 +9,12 @@ export const INCIDENT_STATUS_LABELS: Record<string, string> = {
   OPEN: "Abierta",
   IN_REVIEW: "En revisión",
   CLOSED: "Cerrada",
+  REJECTED: "Rechazada",
+}
+
+export const INCIDENT_SOURCE_LABELS: Record<string, string> = {
+  csv: "CSV",
+  panel: "Panel",
 }
 
 export function getLabelForStatus(status: string): string {

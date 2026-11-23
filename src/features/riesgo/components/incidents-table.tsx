@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { getLabelForIncidentType, getLabelForPriority, getLabelForStatus, INCIDENT_STATUS_LABELS } from "@/lib/enum-labels"
 import { cn } from "@/lib/utils"
@@ -13,7 +14,8 @@ function formatDate(iso: string) {
   return `${d}/${m}/${y}`
 }
 
-export function IncidentsTable({ incidents }: { incidents: ProjectDetail["incidents"] }) {
+/** showCosts: solo quien gestiona incidencias ve costos (RF-M8-12). */
+export function IncidentsTable({ incidents, showCosts = true }: { incidents: ProjectDetail["incidents"]; showCosts?: boolean }) {
   const [status, setStatus] = useState("")
   const visible = status ? incidents.filter((i) => i.status === status) : incidents
 
@@ -47,13 +49,13 @@ export function IncidentsTable({ incidents }: { incidents: ProjectDetail["incide
               <TableHead>Prioridad</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead>Título</TableHead>
-              <TableHead className="text-right">Costo estimado</TableHead>
+              {showCosts && <TableHead className="text-right">Costo estimado</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {visible.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="text-center text-sm text-muted-foreground">
+                <TableCell colSpan={showCosts ? 7 : 6} className="text-center text-sm text-muted-foreground">
                   0 incidencias
                 </TableCell>
               </TableRow>
@@ -67,8 +69,12 @@ export function IncidentsTable({ incidents }: { incidents: ProjectDetail["incide
                   {getLabelForPriority(i.priority)}
                 </TableCell>
                 <TableCell>{getLabelForStatus(i.status)}</TableCell>
-                <TableCell>{i.title}</TableCell>
-                <TableCell className="text-right tabular-nums whitespace-nowrap">{money.format(i.estimatedCost)}</TableCell>
+                <TableCell>
+                  <Link href={`/dashboard/incidencias/${i.id}`} className="hover:underline">
+                    {i.title}
+                  </Link>
+                </TableCell>
+                {showCosts && <TableCell className="text-right tabular-nums whitespace-nowrap">{money.format(i.estimatedCost)}</TableCell>}
               </TableRow>
             ))}
           </TableBody>

@@ -20,7 +20,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   asistente: "Asistente IA",
   metricas: "Métricas",
   obras: "Obras",
-  nueva: "Nueva obra",
+  nueva: "Nueva",
+  incidencias: "Incidencias",
   editar: "Editar",
 }
 

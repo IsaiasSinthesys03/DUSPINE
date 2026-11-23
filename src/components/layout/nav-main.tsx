@@ -1,6 +1,6 @@
 "use client"
 
-import { Bot, Building2, FileText, Gauge, LayoutDashboard, Upload, type LucideIcon } from "lucide-react"
+import { Bot, Building2, ClipboardList, FileText, Gauge, LayoutDashboard, Upload, type LucideIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 
@@ -15,6 +15,7 @@ import {
 const NAV_ITEMS: { title: string; url: string; icon: LucideIcon; capability: string }[] = [
   { title: "Tablero", url: "/dashboard", icon: LayoutDashboard, capability: "obras.ver" },
   { title: "Obras", url: "/dashboard/obras", icon: Building2, capability: "obras.ver" },
+  { title: "Incidencias", url: "/dashboard/incidencias", icon: ClipboardList, capability: "obras.ver" },
   { title: "Carga de datos", url: "/dashboard/carga", icon: Upload, capability: "datos.cargar" },
   { title: "Documentos", url: "/dashboard/documentos", icon: FileText, capability: "documentos.procesar" },
   { title: "Asistente IA", url: "/dashboard/asistente", icon: Bot, capability: "asistente.usar" },
