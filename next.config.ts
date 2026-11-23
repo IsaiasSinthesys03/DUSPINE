@@ -1,25 +1,16 @@
 import type { NextConfig } from "next";
 
+// Host del proyecto de Supabase (imágenes de Storage), tomado de NEXT_PUBLIC_SUPABASE_URL
+const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : undefined;
+
 const nextConfig: NextConfig = {
   experimental: {
-    // Enable proxy (replaces middleware in Next.js 16)
     proxyTimeout: 30000,
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'placehold.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-    ],
+    remotePatterns: supabaseHost ? [{ protocol: "https", hostname: supabaseHost }] : [],
   },
 };
 

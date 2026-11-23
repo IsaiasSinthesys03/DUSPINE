@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface PasswordInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
-  /** Adds a strength meter bar below (for signup forms) */
+  /** Adds a strength meter bar below (formularios de nueva contraseña) */
   showStrength?: boolean
   /** Additional className for the wrapper */
   wrapperClassName?: string
@@ -40,7 +40,7 @@ const STRENGTH_CONFIG = [
  * // Básico (login)
  * <PasswordInput id="password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
  *
- * // Con medidor (signup)
+ * // Con medidor (nueva contraseña)
  * <PasswordInput id="password" value={pwd} onChange={(e) => setPwd(e.target.value)} showStrength />
  */
 export function PasswordInput({

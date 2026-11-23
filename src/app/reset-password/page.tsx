@@ -59,8 +59,8 @@ export default function ResetPasswordPage() {
       setTimeout(() => {
         router.push("/dashboard")
       }, 2000)
-    } catch (err: any) {
-      setError(err.message || "No se pudo actualizar la contraseña. Es posible que el enlace haya expirado.")
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "No se pudo actualizar la contraseña. Es posible que el enlace haya expirado.")
     } finally {
       setLoading(false)
     }
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">
           <Link href="/" className="mb-1 text-xl font-bold tracking-tighter">
-            STROP<span className="text-orange-500">.</span>
+            DUSPINE<span className="text-orange-500">.</span>
           </Link>
           <h1 className="text-2xl font-bold">Nueva Contraseña</h1>
           <p className="mt-1 text-sm text-muted-foreground">

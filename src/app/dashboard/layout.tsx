@@ -1,40 +1,18 @@
-import type { Metadata } from 'next'
-import { AppSidebar } from "@/components/dashboard/app-sidebar"
+import type { Metadata } from "next"
+import { AppSidebar } from "@/components/layout/app-sidebar"
 import { Separator } from "@/components/ui/separator"
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
-import { DynamicBreadcrumb } from "@/components/dashboard/dynamic-breadcrumb"
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { DynamicBreadcrumb } from "@/components/layout/dynamic-breadcrumb"
 
 export const metadata: Metadata = {
   title: {
-    template: '%s | Strop',
-    default: 'Dashboard | Strop',
+    template: "%s | Duspine",
+    default: "Tablero | Duspine",
   },
-  description: 'Sistema de gestión de incidencias y proyectos de construcción',
-  keywords: ['construcción', 'gestión de proyectos', 'incidencias', 'RBAC', 'superintendencia'],
-  authors: [{ name: 'Strop' }],
-  openGraph: {
-    type: 'website',
-    locale: 'es_MX',
-    url: 'https://constructora.zentyar.com',
-    siteName: 'Strop',
-    title: 'Strop - Gestión de Proyectos de Construcción',
-    description: 'Sistema de gestión de incidencias y proyectos de construcción',
-  },
-  robots: {
-    index: false,
-    follow: false,
-  },
+  description: "Panel de control de obra con IA",
 }
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -46,9 +24,7 @@ export default function DashboardLayout({
             <DynamicBreadcrumb />
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">
-          {children}
-        </div>
+        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

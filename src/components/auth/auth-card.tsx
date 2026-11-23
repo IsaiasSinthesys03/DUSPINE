@@ -39,7 +39,7 @@ export function AuthCard({
                     href="/"
                     className="text-5xl font-bold tracking-tighter text-white hover:opacity-90 transition-opacity"
                   >
-                    STROP<span className="text-orange-500">.</span>
+                    DUSPINE<span className="text-orange-500">.</span>
                   </Link>
                   <p className="text-sm text-zinc-400 max-w-50 leading-relaxed">
                     {tagline}

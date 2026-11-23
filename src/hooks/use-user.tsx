@@ -5,7 +5,10 @@ import { User } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/client"
 import { Database } from "@/types/supabase"
 
-type UserProfile = Database["public"]["Tables"]["users"]["Row"]
+// Perfil de users con su rol (nombre y permisos)
+type UserProfile = Pick<Database["public"]["Tables"]["users"]["Row"], "id" | "organization_id" | "full_name"> & {
+  role: { display_name: string; capabilities: unknown } | null
+}
 
 type AuthContextType = {
   user: User | null
@@ -38,10 +41,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (session?.user) {
         const { data } = await supabase
           .from("users")
-          .select("*")
+          .select("id, organization_id, full_name, role:roles(display_name, capabilities)")
           .eq("id", session.user.id)
           .single()
-        setProfile(data)
+        setProfile(data as UserProfile | null)
       }
       setLoading(false)
     }
@@ -55,10 +58,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (session?.user && !profile) {
         const { data } = await supabase
           .from("users")
-          .select("*")
+          .select("id, organization_id, full_name, role:roles(display_name, capabilities)")
           .eq("id", session.user.id)
           .single()
-        setProfile(data)
+        setProfile(data as UserProfile | null)
       } else if (!session?.user) {
         setProfile(null)
       }

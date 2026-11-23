@@ -16,12 +16,11 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Strop — Gestión de Obras",
-    template: "%s | Strop",
+    default: "Duspine",
+    template: "%s | Duspine",
   },
-  description: "Sistema de gestión de incidencias y proyectos de construcción. Visibilidad total, control financiero real.",
-  authors: [{ name: "Strop" }],
-  keywords: ["construcción", "gestión de proyectos", "incidencias", "obras", "superintendencia"],
+  description: "Panel de control de obra con IA",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({
@@ -30,13 +29,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+    <html lang="es-MX">
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <AuthProvider>{children}</AuthProvider>
         <Toaster />
       </body>
     </html>

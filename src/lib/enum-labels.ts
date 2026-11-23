@@ -1,61 +1,42 @@
 /**
- * Centralized enum → Spanish label mapping.
- * Use these helpers everywhere instead of inline string maps so
- * the translation is consistent across the UI.
+ * Etiquetas en español para los valores de enumeraciones.
+ * Usar estas funciones en toda la interfaz para mantener la misma traducción.
  */
 
-// ─── Incident Status ─────────────────────────────────────────────────────────
+// ─── Estado de incidencia ───────────────────────────────────────────────────
 
 export const INCIDENT_STATUS_LABELS: Record<string, string> = {
-  OPEN:      "Abierta",
-  IN_REVIEW: "En Revisión",
-  CLOSED:    "Cerrada",
-  REJECTED:  "Rechazada",
-  DRAFT:     "Borrador",
+  OPEN: "Abierta",
+  IN_REVIEW: "En revisión",
+  CLOSED: "Cerrada",
 }
 
 export function getLabelForStatus(status: string): string {
   return INCIDENT_STATUS_LABELS[status] ?? status
 }
 
-// ─── Incident Priority ────────────────────────────────────────────────────────
+// ─── Prioridad de incidencia ────────────────────────────────────────────────
 
 export const INCIDENT_PRIORITY_LABELS: Record<string, string> = {
+  NORMAL: "Normal",
   CRITICAL: "Crítica",
-  URGENT:   "Urgente",
-  NORMAL:   "Normal",
-  // Legacy / fallback values kept for backwards compat
-  HIGH:     "Alta",
-  MEDIUM:   "Media",
-  LOW:      "Baja",
 }
 
 export function getLabelForPriority(priority: string): string {
   return INCIDENT_PRIORITY_LABELS[priority] ?? priority
 }
 
-// ─── Subscription Plan ────────────────────────────────────────────────────────
+// ─── Tipo de incidencia (docs/05_DATASET_PRUEBA.md) ─────────────────────────
 
-export const SUBSCRIPTION_PLAN_LABELS: Record<string, string> = {
-  free:       "Gratuito",
-  starter:    "Starter",
-  pro:        "Pro",
-  enterprise: "Enterprise",
+export const INCIDENT_TYPE_LABELS: Record<string, string> = {
+  MATERIAL: "Material",
+  CLIMA: "Clima",
+  SEGURIDAD: "Seguridad",
+  CALIDAD: "Calidad",
+  PROYECTO: "Proyecto",
+  MANO_DE_OBRA: "Mano de obra",
 }
 
-export function getLabelForPlan(plan: string): string {
-  return SUBSCRIPTION_PLAN_LABELS[plan] ?? plan
-}
-
-// ─── Subscription Status ──────────────────────────────────────────────────────
-
-export const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
-  active:    "Activa",
-  trial:     "Periodo de Prueba",
-  suspended: "Suspendida",
-  cancelled: "Cancelada",
-}
-
-export function getLabelForSubscriptionStatus(status: string): string {
-  return SUBSCRIPTION_STATUS_LABELS[status] ?? status
+export function getLabelForIncidentType(type: string): string {
+  return INCIDENT_TYPE_LABELS[type] ?? type
 }

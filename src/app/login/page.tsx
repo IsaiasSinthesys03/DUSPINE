@@ -55,11 +55,11 @@ export default function LoginPage() {
                 <div className="flex flex-col gap-6">
                   <div className="flex flex-col items-center text-center">
                     <Link href="/" className="mb-1 text-xl font-bold tracking-tighter">
-                      STROP<span className="text-orange-500">.</span>
+                      DUSPINE<span className="text-orange-500">.</span>
                     </Link>
                     <h1 className="text-2xl font-bold">Bienvenido de nuevo</h1>
                     <p className="text-balance text-muted-foreground">
-                      Inicia sesión en tu cuenta de Strop
+                      Inicia sesión en tu cuenta de Duspine
                     </p>
                   </div>
                   
@@ -113,12 +113,6 @@ export default function LoginPage() {
                         "Iniciar Sesión"
                       )}
                   </Button>
-                  <div className="text-center text-sm">
-                    ¿No tienes cuenta?{" "}
-                    <Link href="/signup" className="underline underline-offset-4 hover:text-primary">
-                      Regístrate gratis
-                    </Link>
-                  </div>
                 </div>
               </form>
               {/* Decorative panel */}
@@ -126,10 +120,10 @@ export default function LoginPage() {
                 <div className="absolute inset-0 bg-linear-to-br from-orange-950/40 via-zinc-950 to-zinc-950" aria-hidden="true" />
                 <div className="relative z-10 text-center space-y-4">
                   <p className="text-5xl font-bold tracking-tighter text-white">
-                    STROP<span className="text-orange-500">.</span>
+                    DUSPINE<span className="text-orange-500">.</span>
                   </p>
                   <p className="text-sm text-zinc-400 max-w-[200px] leading-relaxed">
-                    Control financiero total para tus obras de construcción.
+                    Panel de control de obra con IA.
                   </p>
                 </div>
                 <div className="relative z-10 flex flex-col gap-3 w-full max-w-[220px]">

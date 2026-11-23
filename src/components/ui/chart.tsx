@@ -1,4 +1,5 @@
 "use client"
+/* eslint-disable @typescript-eslint/no-explicit-any -- tipos de payload de recharts en el componente generado por shadcn */
 
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"

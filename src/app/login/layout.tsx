@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Login',
-  description: 'Inicia sesión en Strop para gestionar tus proyectos de construcción',
+  description: 'Inicia sesión en Duspine para gestionar tus proyectos de construcción',
   robots: {
     index: true,
     follow: true,

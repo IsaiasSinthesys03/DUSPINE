@@ -1,55 +1,58 @@
-
+import 'server-only'
 import { createClient } from '@/lib/supabase/server'
 
-/**
- * Checks if the current authenticated user has the specified permission.
- * Returns true if allowed, false otherwise.
- * 
- * @param permission The permission string to check (e.g. 'roles.create')
- */
-export async function checkPermission(permission: string): Promise<boolean> {
-  const supabase = await createClient()
-  
-  const { data: { user }, error: userError } = await supabase.auth.getUser()
-  if (userError || !user) {
-    return false
-  }
-
-  const { data: userData, error: userDataError } = await supabase
-    .from('users')
-    .select('role_id')
-    .eq('id', user.id)
-    .single()
-
-  if (userDataError || !userData || !userData.role_id) {
-    return false
-  }
-
-  const { data: roleData, error: roleError } = await supabase
-    .from('roles')
-    .select('capabilities')
-    .eq('id', userData.role_id)
-    .single()
-
-  if (roleError || !roleData || !roleData.capabilities) {
-    return false
-  }
-
-  // Assuming capabilities is an array of strings as per validation schema
-  const capabilities = Array.isArray(roleData.capabilities) 
-    ? roleData.capabilities 
-    : []
-
-  return capabilities.includes(permission)
+export type UserContext = {
+  userId: string
+  organizationId: string
+  fullName: string
+  role: string
+  capabilities: string[]
 }
 
 /**
- * Verifies if the user has the permission. If not, throws an error.
- * Useful for easy usage in Server Actions.
+ * Usuario actual con su organización, rol y permisos (roles.capabilities como text[]).
+ * Devuelve null si no hay sesión o el usuario no tiene perfil.
+ * M1 (fase 3) agrega hasPermission, requirePagePermission y PermissionError.
  */
+export async function getCurrentUserContext(): Promise<UserContext | null> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data } = await supabase
+    .from('users')
+    .select('organization_id, full_name, role:roles(display_name, capabilities)')
+    .eq('id', user.id)
+    .single()
+
+  if (!data?.organization_id) return null
+
+  const rawRole: unknown = Array.isArray(data.role) ? data.role[0] : data.role
+  const role = rawRole as { display_name?: string; capabilities?: unknown } | null
+  const capabilities = Array.isArray(role?.capabilities)
+    ? role.capabilities.filter((c): c is string => typeof c === 'string')
+    : []
+
+  return {
+    userId: user.id,
+    organizationId: data.organization_id,
+    fullName: data.full_name || user.email || 'Usuario',
+    role: role?.display_name ?? '',
+    capabilities,
+  }
+}
+
+/** Indica si el usuario actual tiene el permiso indicado (p. ej. 'datos.cargar'). */
+export async function checkPermission(permission: string): Promise<boolean> {
+  const ctx = await getCurrentUserContext()
+  return ctx?.capabilities.includes(permission) ?? false
+}
+
+/** Para Server Actions: lanza un error si falta el permiso. */
 export async function requirePermission(permission: string) {
-  const hasPermission = await checkPermission(permission)
-  if (!hasPermission) {
-    throw new Error(`Unauthorized: Missing permission '${permission}'`)
+  if (!(await checkPermission(permission))) {
+    throw new Error(`Falta el permiso '${permission}'`)
   }
 }

@@ -30,8 +30,8 @@ export default function ForgotPasswordPage() {
       if (error) throw error
 
       setSuccess(true)
-    } catch (err: any) {
-      setError(err.message || "No se pudo enviar el correo de recuperación")
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || "No se pudo enviar el correo de recuperación")
     } finally {
       setLoading(false)
     }
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
       <div className="flex flex-col gap-6">
         <div className="flex flex-col items-center text-center">
           <Link href="/" className="mb-1 text-xl font-bold tracking-tighter">
-            STROP<span className="text-orange-500">.</span>
+            DUSPINE<span className="text-orange-500">.</span>
           </Link>
           <h1 className="text-2xl font-bold">Recuperar Contraseña</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@strop.com"
+                placeholder="gerente@duspine.test"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
