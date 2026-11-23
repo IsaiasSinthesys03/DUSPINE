@@ -17,6 +17,7 @@ El panel nuevo (`duspine_web`) nace de refactorizar el panel web anterior del pr
 | `05_DATASET_PRUEBA.md` | Especificación exacta de los datos sintéticos: 3 obras, 2 CSV y 25 documentos | Equipo |
 | `06_PRUEBAS_Y_HITOS.md` | Cómo se comprueba cada hito, pruebas automáticas y guion de la demostración | Equipo y Claude Code |
 | `07_PROMPTS_CLAUDE_CODE.md` | Los prompts, en orden, que se le dan a Claude Code fase por fase | Equipo |
+| `CHECKLIST_DEMO.md` | Lista corta para el día de la presentación: qué abrir, reinicio, calentamiento y qué hacer si algo falla | Equipo |
 
 ## Cómo usar esta documentación
 

@@ -16,6 +16,14 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
   },
+  // Orden por dependencias: "datos" reinicia la base y deja la demo cargada; "lectura" solo lee
+  // esos datos; "demo" corre al final, reinicia y deja la demo completa con ai_usage_logs de su corrida.
+  // Para correr un archivo suelto sin sus dependencias: `npx playwright test archivo.spec.ts --no-deps`.
+  projects: [
+    { name: 'datos', testMatch: /(carga|documentos)\.spec\.ts$/ },
+    { name: 'lectura', testMatch: /(acceso|tablero|asistente|metricas)\.spec\.ts$/, dependencies: ['datos'] },
+    { name: 'demo', testMatch: /demo\.spec\.ts$/, dependencies: ['lectura'] },
+  ],
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000/login',

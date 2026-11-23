@@ -1,0 +1,52 @@
+# Checklist del día de la demo
+
+Lista corta para la presentación. El guion completo está en [`06_PRUEBAS_Y_HITOS.md`](06_PRUEBAS_Y_HITOS.md) §4.
+
+## 1. Antes de salir (30 min antes)
+
+- [ ] Laptop conectada a corriente, modo "Alto rendimiento", notificaciones en "No molestar".
+- [ ] Internet probado y hotspot del celular listo como respaldo.
+- [ ] El proyecto de Supabase está activo (el panel no dice "Paused").
+
+## 2. Qué abrir, en este orden
+
+1. **Terminal 1:** `ollama list` → deben aparecer `qwen3:1.7b` y `qwen3-embedding:0.6b`. Si Ollama no responde: `ollama serve`.
+2. **Terminal 2:** `npm run dev` en `duspine_web/` → esperar "Ready".
+3. **Navegador** (pantalla completa, zoom 110%): `http://localhost:3000/login`. La insignia del encabezado debe decir "IA local activa".
+4. **Explorador de archivos** abierto en `data/demo/` (los 2 CSV y la carpeta `documentos/`).
+
+## 3. Reiniciar los datos y las métricas
+
+"Reiniciar datos de demostración" borra programa, incidencias, documentos **y** la bitácora de métricas (`ai_usage_logs`). Así la página de Métricas solo muestra lo de la demo en vivo.
+
+1. `npm run db:backup` (opcional, por seguridad).
+2. Entrar como `gerente@duspine.test` → Carga de datos → "Reiniciar datos de demostración" → escribir `REINICIAR`.
+3. El resumen debe decir 0/36, 0/50 y 0 documentos.
+
+## 4. Calentar el modelo (5 min antes)
+
+La primera llamada carga el modelo en memoria y tarda más. Se queda cargado 30 min (`keep_alive`).
+
+```bash
+ollama run qwen3:1.7b "hola" --think=false
+ollama ps            # debe listar qwen3:1.7b
+```
+
+Si ya hay documentos procesados, basta con una pregunta cualquiera en el Asistente. Después del calentamiento, **reinicia los datos** (paso 3) para que las métricas empiecen limpias.
+
+## 5. Si algo falla
+
+| Problema | Qué se ve | Qué hacer |
+|---|---|---|
+| Se cae internet | Errores al entrar o al cargar | Conectar al hotspot y recargar. Supabase está en la nube: sin internet no hay base. La IA sigue local. |
+| Supabase pausado | No se puede iniciar sesión | Reactivar el proyecto en el panel de Supabase (tarda 1–2 min). |
+| Ollama apagado | Insignia "Ollama apagado" | `ollama serve` en una terminal y recargar la página. |
+| Falta un modelo | Insignia "Falta modelo" | `ollama pull qwen3:1.7b` o `ollama pull qwen3-embedding:0.6b`. |
+| El modelo tarda más de 90 s | Insignia "Respuesta de respaldo" | Es el mecanismo previsto: la respuesta sale de `respaldo_respuestas.json` con sus fuentes. Seguir con el guion. |
+| El procesamiento de documentos se atora | Documentos en "Procesando" mucho tiempo | Esperar; los que queden en error tienen botón "Reintentar". |
+| Respuestas pobres de `qwen3:1.7b` | Respuesta sin cifras | Cambiar al modelo alterno según `06_PRUEBAS_Y_HITOS.md` §4.1 (tarda 2–3 veces más). |
+
+## 6. Después de la demo
+
+- [ ] Exportar el CSV de Métricas (evidencia para el reporte).
+- [ ] Capturas: resumen "✔ Cumple", tablero con B en rojo, asistente con fuentes y tiempos, Métricas.
