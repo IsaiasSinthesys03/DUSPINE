@@ -1,0 +1,14 @@
+INFORME DE CONTROL DE CALIDAD
+Obra C: Nave industrial Umán. Fecha del informe: 22 de octubre de 2026. Laboratorio: Laboratorio y Supervisión del Sureste (datos sintéticos).
+
+Objeto: verificar la resistencia a compresión del concreto del firme de la nave, colado en las zonas 1 a 3 entre el 21 y el 25 de septiembre de 2026.
+
+Muestreo: se tomaron 18 cilindros de 15 por 30 centímetros, tres por cada colado, conforme a la norma mexicana de muestreo de concreto fresco. Se curaron en el cuarto húmedo del laboratorio.
+
+Resultados: Pruebas de resistencia del concreto: 250 kg/cm² a 28 días, cumple. El promedio de los 18 cilindros fue de 263 kg/cm² y el valor mínimo individual fue de 241 kg/cm², por encima del límite de aceptación de 215 kg/cm² para un concreto de 250 kg/cm² de proyecto.
+
+Resistencia a 7 días: promedio de 178 kg/cm², equivalente a 71% de la resistencia de proyecto, dentro del comportamiento esperado.
+
+Observaciones: las grietas de la zona 3 son de contracción plástica por curado tardío y no se relacionan con la resistencia del concreto. Se recomienda sellarlas con resina epóxica y aplicar la membrana de curado dentro de los 30 minutos posteriores al acabado.
+
+Dictamen: el concreto del firme cumple con la especificación de proyecto.

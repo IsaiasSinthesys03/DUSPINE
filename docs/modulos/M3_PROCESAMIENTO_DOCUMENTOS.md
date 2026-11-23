@@ -82,6 +82,12 @@ getDocumentChunks(documentId: string): Promise<ChunkPreview[]>
 
 > Next.js corta las Server Actions largas según la configuración de la plataforma; en local no hay límite práctico, pero para que la UI vea el avance, la acción procesa los documentos y la página consulta el estado mientras tanto. Si se prefiere, se puede procesar **un documento por llamada** y que el cliente llame en bucle hasta que no queden pendientes (opción recomendada si aparecen timeouts).
 
+### Notas de implementación (fase 5)
+- **Un documento por llamada:** la interfaz llama `processNextPendingDocument()` en bucle (opción recomendada arriba) y muestra "Procesando N de M…". `processPendingDocuments()` usa la misma función para procesar todo en serie.
+- **Reserva atómica:** cada documento pasa de `pendiente` a `procesando` con una actualización condicionada (`where status = 'pendiente'`), así dos pestañas no procesan el mismo documento.
+- **Reintentos por red:** una falla momentánea de conexión con Supabase u Ollama ("fetch failed") se reintenta hasta 3 veces. Los errores propios del documento (PDF sin texto, dañado, dimensión incorrecta) no se reintentan. Se agregó tras observar un "fetch failed" aislado al borrar fragmentos durante la prueba de la fase 5.
+- **Documentos de demostración:** `npm run demo:docs` los genera desde `scripts/demo-docs-content.mjs` y `npm run demo:verify` comprueba conteo, páginas, 150–400 palabras por página y contenido clave. Los dos archivos inválidos están en `data/demo/documentos_invalidos/` para que `data/demo/documentos/` tenga exactamente 25.
+
 ## 4. Errores y mensajes
 
 | Caso | Estado | Mensaje |

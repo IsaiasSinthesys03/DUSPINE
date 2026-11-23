@@ -1,0 +1,16 @@
+RESUMEN DEL CONTRATO DE OBRA
+Obra C: Nave industrial Umán, 4,500 m². Umán, Yucatán.
+Cliente: empresa de logística privada (datos sintéticos para el prototipo).
+Contratista: Constructora Demo Duspine.
+
+Objeto: construcción de una nave industrial de estructura metálica con cubierta de lámina galvanizada, firme de concreto reforzado con fibra para tráfico de montacargas, muros perimetrales de block, instalaciones eléctricas y obras exteriores de patio de maniobras.
+
+Condiciones principales: Plazo de 17 semanas; monto $35,800,000. El plazo inicia el 3 de agosto de 2026 y termina el 27 de noviembre de 2026. El monto es a precio alzado y no incluye el impuesto al valor agregado.
+
+Forma de pago: anticipo de 25%, estimaciones mensuales y una retención de 5% que se libera a la entrega de la nave.
+
+Penalizaciones: 0.4% del monto por semana de atraso en la entrega, con un tope de 8%.
+
+Especificaciones relevantes: firme de concreto de 250 kg/cm² con fibra sintética, planicidad para montacargas y juntas de control a cada 6 metros. Estructura con acero A-36 y A-572, con pintura primaria y acabado.
+
+Garantías: fianza de cumplimiento de 10% y garantía de la cubierta contra filtraciones por 5 años.

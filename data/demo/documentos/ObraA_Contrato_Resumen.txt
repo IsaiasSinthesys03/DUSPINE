@@ -1,0 +1,16 @@
+RESUMEN DEL CONTRATO DE OBRA
+Obra A: Residencial Los Almendros, 48 viviendas de interés medio. Mérida, Yucatán.
+Cliente: desarrolladora inmobiliaria privada (datos sintéticos para el prototipo).
+Contratista: Constructora Demo Duspine.
+
+Objeto: construcción de 48 viviendas de dos niveles con estructura de muros de block y losas de concreto, incluidas las instalaciones hidráulicas, sanitarias y eléctricas, acabados y obras exteriores de urbanización interna.
+
+Condiciones principales: Plazo de 17 semanas; monto $62,400,000. El plazo inicia el 3 de agosto de 2026 y termina el 27 de noviembre de 2026. El monto es a precio alzado y no incluye el impuesto al valor agregado.
+
+Forma de pago: anticipo de 20%, pagos por avance mensual verificado por la supervisión del cliente y una retención de 5% que se libera con la entrega de las viviendas.
+
+Penalizaciones: 0.3% del monto por semana de atraso en la entrega final, con un tope de 5%. No se aplica cuando el atraso se debe a cambios solicitados por el cliente.
+
+Garantías: fianza de cumplimiento de 10% del monto y fianza de vicios ocultos por 12 meses a partir de la entrega.
+
+Entregables: viviendas terminadas, planos actualizados, manuales de mantenimiento y pruebas de instalaciones.

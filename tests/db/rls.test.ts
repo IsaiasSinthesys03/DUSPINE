@@ -16,6 +16,8 @@ const TEST_ROLE = '00000000-0000-0000-0000-00000000f0a1'
 const TEST_EMAIL = 'prueba-rls@duspine.test'
 const TEST_TITLE = 'Prueba RLS temporal'
 const TEST_DOC = 'prueba_rls_vectores.txt'
+// Obra temporal: las pruebas nunca tocan las obras A, B y C ni los datos de la demo
+const TEST_PROJECT_CODE = 'TMP-RLS'
 
 type Db = SupabaseClient<Database>
 const opts = { auth: { autoRefreshToken: false, persistSession: false } }
@@ -36,15 +38,17 @@ function unitVector(i: number): string {
 }
 
 let testUserId: string | null = null
-let projectA: string
+let projectA: string // obra temporal de la organización demo (no es la obra A real)
 let demoIncidentId: string | null = null
 
 beforeAll(async () => {
   const { data: proj, error } = await admin
     .from('projects')
+    .upsert(
+      { organization_id: DEMO_ORG, code: TEST_PROJECT_CODE, name: 'Obra temporal de pruebas RLS', is_active: false },
+      { onConflict: 'organization_id,code' }
+    )
     .select('id')
-    .eq('organization_id', DEMO_ORG)
-    .eq('code', 'A')
     .single()
   if (error) throw error
   projectA = proj.id
@@ -73,7 +77,8 @@ afterAll(async () => {
   if (demoIncidentId) await admin.from('incidents').delete().eq('id', demoIncidentId)
   await admin.from('incidents').delete().eq('organization_id', DEMO_ORG).eq('title', TEST_TITLE)
   await admin.from('documents').delete().eq('organization_id', DEMO_ORG).eq('file_name', TEST_DOC)
-  await admin.from('project_schedule').delete().eq('project_id', projectA).eq('week', 3)
+  // Borrar la obra temporal elimina en cascada su programa, incidencias y fragmentos
+  await admin.from('projects').delete().eq('organization_id', DEMO_ORG).eq('code', TEST_PROJECT_CODE)
   if (testUserId) await admin.auth.admin.deleteUser(testUserId) // borra public.users en cascada
   await admin.from('organizations').delete().eq('id', TEST_ORG) // borra el rol en cascada
 })
@@ -141,7 +146,7 @@ describe('RLS y permisos', () => {
         organization_id: DEMO_ORG,
         project_id: projectA,
         file_name: TEST_DOC,
-        storage_path: `${DEMO_ORG}/A/${TEST_DOC}`,
+        storage_path: `${DEMO_ORG}/${TEST_PROJECT_CODE}/${TEST_DOC}`,
         mime_type: 'text/plain',
         size_bytes: 10,
         status: 'listo',

@@ -6,7 +6,7 @@ export const EMBEDDING_DIMENSIONS = 1024
 
 export class OllamaUnavailableError extends Error {
   constructor(cause?: unknown) {
-    super('Ollama no responde. Ejecuta `ollama serve`.')
+    super(`No se pudo conectar con Ollama en ${ollamaHost()}. Ejecuta "ollama serve".`)
     this.name = 'OllamaUnavailableError'
     this.cause = cause
   }
@@ -22,7 +22,7 @@ export class OllamaTimeoutError extends Error {
 export class OllamaModelMissingError extends Error {
   readonly model: string
   constructor(model: string) {
-    super(`Falta el modelo ${model}. Ejecuta \`ollama pull ${model}\``)
+    super(`Falta el modelo ${model}. Ejecuta "ollama pull ${model}".`)
     this.name = 'OllamaModelMissingError'
     this.model = model
   }
@@ -30,13 +30,24 @@ export class OllamaModelMissingError extends Error {
 
 export class EmbeddingDimensionError extends Error {
   constructor(received: number) {
-    super(`El embedding tiene ${received} dimensiones; se esperaban ${EMBEDDING_DIMENSIONS}`)
+    super(
+      `El modelo de embeddings devolvió ${received} dimensiones; se esperaban ${EMBEDDING_DIMENSIONS}. Revisa OLLAMA_EMBED_MODEL`
+    )
     this.name = 'EmbeddingDimensionError'
   }
 }
 
 export function ollamaBaseUrl(): string {
   return (process.env.OLLAMA_BASE_URL || 'http://localhost:11434').replace(/\/+$/, '')
+}
+
+/** "localhost:11434", para los mensajes de error. */
+export function ollamaHost(): string {
+  try {
+    return new URL(ollamaBaseUrl()).host
+  } catch {
+    return ollamaBaseUrl()
+  }
 }
 
 export function chatModel(): string {
