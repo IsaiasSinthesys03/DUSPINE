@@ -31,7 +31,8 @@ interface BreadcrumbSegment {
 function buildSegments(pathname: string): BreadcrumbSegment[] {
   const parts = pathname.split("/").filter(Boolean)
   return parts.map((part, index) => {
-    const href = "/" + parts.slice(0, index + 1).join("/")
+    // /dashboard/obras no es una página: la lista de obras es el tablero
+    const href = part === "obras" ? "/dashboard" : "/" + parts.slice(0, index + 1).join("/")
     // Si el segmento parece un id (UUID), se muestra "Detalle"
     const isId = /^[0-9a-f-]{8,}$/i.test(part)
     const label = isId ? "Detalle" : (SEGMENT_LABELS[part] ?? ucFirst(part))
