@@ -61,6 +61,8 @@ Red hacia Supabase           35           168 ms     490 ms     160 ms     — (
 - Filtro de rango: "Hoy" (predeterminado), "Últimos 7 días", "Todo".
 - Botón "Exportar CSV" de los registros visibles (sirve como evidencia para el reporte).
 - Costo: tarjeta fija "$0.00 MXN" con la nota "Modelos locales con Ollama · sin APIs de pago". Si existiera algún registro con `model` que no sea local (no debería), mostrar alerta roja "Se detectó un modelo no local". Los modelos permitidos son `regla`, `pgvector`, `respaldo-json`, los de Ollama y `supabase` (este último solo para `network_roundtrip`: es la base de datos, no un modelo de IA).
+  - Implementación (`features/metricas/aggregate.ts`, `isLocalModel`): "los de Ollama" son los modelos registrados en `chat`, `query_embedding` y `document_processing`, que solo llaman a `localhost:11434`, salvo que el nombre sea de un proveedor en la nube (gpt, openai, claude, anthropic, gemini, text-embedding, cohere o un nombre con `/`). `supabase` en otra operación sí activa la alerta.
+- "Hoy" es el día calendario en la Ciudad de México (UTC-6). El CSV lleva BOM, usa coma como separador y CRLF.
 
 ## 5. Criterios de aceptación
 - [ ] Tras abrir el tablero 10 veces, "Regla de riesgo" muestra 10 ejecuciones y promedio < 200 ms.
