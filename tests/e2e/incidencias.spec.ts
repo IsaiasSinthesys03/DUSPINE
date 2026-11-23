@@ -103,7 +103,7 @@ test('el cabo registra desde 375 px en B; no ve Z7; el contador de B en el table
   await expect(cabo.getByTestId('incident-title')).toContainText(/^B-\d+ · /)
   await expect(cabo.getByTestId('incident-status')).toHaveText('Abierta')
   await expect(cabo.getByTestId('incident-costs')).toHaveCount(0)
-  await historyHas(cabo, 'Luis Canul (Cabo) registró la incidencia')
+  await historyHas(cabo, 'Luis Canul registró la incidencia')
   await cabo.screenshot({ path: 'test-results/incidencia-detalle-cabo-375.png', fullPage: true })
 
   // Z7: el cabo no la ve ni por URL
@@ -120,17 +120,17 @@ test('residente: ve costos, asigna al cabo y comenta; el historial lo registra',
   await res.goto(incidentUrl)
   await expect(res.getByTestId('incident-costs')).toContainText('Costo estimado $0.00')
   await res.getByLabel('Asignado:').selectOption({ label: 'Luis Canul (Cabo)' })
-  await expect(res.getByText('Asignada a Luis Canul (Cabo)')).toBeVisible()
+  await expect(res.getByText('Asignada a Luis Canul')).toBeVisible()
   await res.getByPlaceholder('Escribe un comentario').fill('Ya pedí el material para sellar la junta.')
   await res.getByRole('button', { name: 'Comentar' }).click()
   await expect(res.getByTestId('comments')).toContainText('Ya pedí el material para sellar la junta.')
-  await historyHas(res, 'Carlos Pérez (Residente) asignó a Luis Canul (Cabo)')
-  await historyHas(res, 'Carlos Pérez (Residente) comentó')
+  await historyHas(res, 'Carlos Pérez asignó a Luis Canul')
+  await historyHas(res, 'Carlos Pérez comentó')
   await res.screenshot({ path: 'test-results/incidencia-detalle-residente.png', fullPage: true })
 
   const cabo = await as(browser, 'cabo@duspine.test')
   await cabo.goto(incidentUrl)
-  await expect(cabo.getByTestId('assigned-to')).toHaveText('Asignado: Luis Canul (Cabo)')
+  await expect(cabo.getByTestId('assigned-to')).toHaveText('Asignado: Luis Canul')
   await expect(cabo.getByTestId('incident-costs')).toHaveCount(0)
   await expect(cabo.getByTestId('comments')).toContainText('Ya pedí el material')
 })
@@ -194,7 +194,7 @@ test('flujo de estados: revisión pide foto, devolver/cerrar/reabrir/rechazar co
   await expect(res.getByTestId('incident-status')).toHaveText('Rechazada')
 
   for (const t of [
-    'Luis Canul (Cabo) cambió el estado de Abierta a En revisión',
+    'Luis Canul cambió el estado de Abierta a En revisión',
     'cambió el estado de En revisión a Abierta. Motivo: Falta sellar la junta inferior',
     'cambió el estado de En revisión a Cerrada',
     'cambió los costos: real — → $7,900.00',

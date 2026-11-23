@@ -85,7 +85,7 @@ test('gerente: asignar y quitar personas del equipo de Z9', async ({ page }) => 
   await page.getByRole('checkbox', { name: /Asignar a Luis Canul/ }).click()
   await page.getByRole('button', { name: /^Asignar 1$/ }).click()
   await expect(page.getByText('1 persona en la obra Z9')).toBeVisible()
-  await expect(page.getByTestId('team-member')).toContainText('Luis Canul (Cabo)')
+  await expect(page.getByTestId('team-member')).toContainText('Luis Canul')
 
   await page.getByTestId('team-member').getByRole('button', { name: 'Quitar' }).click()
   await page.getByRole('button', { name: 'Quitar', exact: true }).last().click()

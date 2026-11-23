@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isNetworkError } from '@/lib/network-errors'
 
 // Rutas que no requieren sesión
 const PUBLIC_ROUTES = ['/login', '/forgot-password', '/reset-password', '/auth']
@@ -28,7 +29,12 @@ export async function proxy(request: NextRequest) {
 
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser()
+
+  // Si no se pudo hablar con Supabase (corte de red, DNS), no se manda al login: eso cerraría la
+  // sesión por un corte de segundos. La página o la acción mostrarán el error y se puede reintentar.
+  if (!user && isNetworkError(error)) return response
 
   const { pathname } = request.nextUrl
   const isPublicRoute = PUBLIC_ROUTES.some((route) => pathname.startsWith(route))

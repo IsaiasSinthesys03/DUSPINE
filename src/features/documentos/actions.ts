@@ -10,6 +10,9 @@ import { STORAGE_BUCKET } from '@/features/carga/config'
 import { chunkPages } from './chunk-text'
 import { embedTexts, toPgVector } from './embed'
 import { extractText, type DocumentMime } from './extract-text'
+import { isInterrupted, STALE_PROCESSING_MS } from './interrupted'
+
+const NO_CONNECTION = 'Sin conexión con la base de datos (Supabase). Revisa el internet; el procesamiento continúa donde se quedó.'
 
 // Procesamiento de documentos (docs/modulos/M3_PROCESAMIENTO_DOCUMENTOS.md §3).
 // El cliente admin se usa solo aquí y siempre después de requirePermission('documentos.procesar'),
@@ -50,7 +53,8 @@ function revalidate() {
 export type ProcessOneResult =
   | { ok: true; done: true }
   | { ok: true; done: false; documento: string; status: 'listo' | 'error'; ms: number; error?: string }
-  | { ok: false; error: string }
+  /** retryable: corte de red al hablar con Supabase; el navegador reintenta solo */
+  | { ok: false; error: string; retryable?: boolean }
 
 type DocToProcess = { id: string; file_name: string; storage_path: string; mime_type: string; project_id: string | null }
 
@@ -170,26 +174,36 @@ export async function processNextPendingDocument(): Promise<ProcessOneResult> {
   if (ollamaError) return { ok: false, error: ollamaError }
 
   const admin = createAdminClient()
+  // Pendientes, o interrumpidos: en 'procesando' desde hace más de STALE_PROCESSING_MS (la petición
+  // que los procesaba se cortó: espera de la laptop, reinicio del servidor, pestaña cerrada)
+  const reservable = () => {
+    const staleBefore = new Date(Date.now() - STALE_PROCESSING_MS).toISOString()
+    return `status.eq.pendiente,and(status.eq.procesando,processing_started_at.lt.${staleBefore}),and(status.eq.procesando,processing_started_at.is.null)`
+  }
   // Hasta 3 intentos por si otra pestaña reservó el mismo documento al mismo tiempo
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data: next } = await admin
+    const { data: next, error: nextError } = await admin
       .from('documents')
       .select('id, file_name, storage_path, mime_type, project_id')
       .eq('organization_id', ctx.organizationId)
-      .eq('status', 'pendiente')
+      .or(reservable())
       .order('file_name')
       .limit(1)
       .maybeSingle()
+    // Un error de la consulta NO significa que ya no haya pendientes (antes se trataba así y un corte
+    // de red de unos segundos terminaba el procesamiento en silencio)
+    if (nextError) return { ok: false, error: NO_CONNECTION, retryable: true }
     if (!next) {
       revalidate()
       return { ok: true, done: true }
     }
-    const { data: claimed } = await admin
+    const { data: claimed, error: claimError } = await admin
       .from('documents')
-      .update({ status: 'procesando', error_message: null })
+      .update({ status: 'procesando', error_message: null, processing_started_at: new Date().toISOString() })
       .eq('id', next.id)
-      .eq('status', 'pendiente')
+      .or(reservable())
       .select('id')
+    if (claimError) return { ok: false, error: NO_CONNECTION, retryable: true }
     if (!claimed?.length) continue
 
     const r = await processDocument(admin, ctx, next)
@@ -229,10 +243,13 @@ export async function retryDocument(documentId: string): Promise<{ ok: boolean; 
   const admin = createAdminClient()
   const { data: doc } = await admin
     .from('documents')
-    .update({ status: 'procesando', error_message: null })
+    .update({ status: 'procesando', error_message: null, processing_started_at: new Date().toISOString() })
     .eq('id', documentId)
     .eq('organization_id', ctx.organizationId)
-    .in('status', ['error', 'listo', 'pendiente'])
+    // También uno interrumpido (en 'procesando' desde hace más de 3 min)
+    .or(
+      `status.in.(error,listo,pendiente),and(status.eq.procesando,processing_started_at.lt.${new Date(Date.now() - STALE_PROCESSING_MS).toISOString()}),and(status.eq.procesando,processing_started_at.is.null)`
+    )
     .select('id, file_name, storage_path, mime_type, project_id')
     .maybeSingle()
   if (!doc) return { ok: false, error: 'El documento no existe o ya se está procesando.' }
@@ -253,6 +270,8 @@ export type DocumentRow = {
   status: 'pendiente' | 'procesando' | 'listo' | 'error'
   processingMs: number | null
   errorMessage: string | null
+  /** En 'procesando' desde hace más de 3 min: la petición se cortó; se vuelve a tomar al procesar. */
+  interrupted: boolean
 }
 
 export async function listDocuments(filters?: { projectId?: string; status?: string }): Promise<DocumentRow[]> {
@@ -260,7 +279,7 @@ export async function listDocuments(filters?: { projectId?: string; status?: str
   const supabase = await createClient()
   let q = supabase
     .from('documents')
-    .select('id, file_name, pages, chunk_count, status, processing_ms, error_message, project:projects(code)')
+    .select('id, file_name, pages, chunk_count, status, processing_ms, error_message, processing_started_at, project:projects(code)')
     .eq('organization_id', ctx.organizationId)
     .order('file_name')
   if (filters?.projectId) q = q.eq('project_id', filters.projectId)
@@ -276,6 +295,7 @@ export async function listDocuments(filters?: { projectId?: string; status?: str
     status: d.status as DocumentRow['status'],
     processingMs: d.processing_ms === null ? null : Number(d.processing_ms),
     errorMessage: d.error_message,
+    interrupted: isInterrupted(d.status, d.processing_started_at),
   }))
 }
 

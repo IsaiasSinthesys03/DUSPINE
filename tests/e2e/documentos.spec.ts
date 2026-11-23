@@ -122,3 +122,45 @@ test('flujo de la demo: reinicio, 2 CSV, 25 documentos procesados y "✔ Cumple"
   report.resumen = await summary.textContent()
   if (process.env.REPORT_OUT) writeFileSync(process.env.REPORT_OUT, JSON.stringify(report, null, 2))
 })
+
+test('un documento interrumpido (en procesando hace más de 3 min) se retoma sin duplicar fragmentos', async ({ page }) => {
+  // Simula que la petición se cortó a mitad del documento (p. ej. la laptop entró en espera)
+  const { createClient } = await import('@supabase/supabase-js')
+  process.loadEnvFile('.env.local')
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+  const name = 'ObraA_Bitacora_Sem04.pdf'
+  const { data: doc } = await admin.from('documents').select('id, chunk_count').eq('file_name', name).single()
+  const before = doc!.chunk_count
+  await admin
+    .from('documents')
+    .update({ status: 'procesando', processing_started_at: new Date(Date.now() - 10 * 60_000).toISOString() })
+    .eq('id', doc!.id)
+
+  await page.goto('/dashboard/documentos')
+  const row = page.getByTestId(`doc-${name}`)
+  await expect(row).toContainText('Interrumpido')
+  await expect(row).toContainText('Se cortó mientras se procesaba')
+
+  // Simula un corte de red: las 2 primeras llamadas a la acción del servidor fallan.
+  // El navegador debe reintentar solo y terminar sin que haya que presionar otra vez.
+  let aborted = 0
+  await page.route('**/dashboard/documentos', async (route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action'] && aborted < 2) {
+      aborted++
+      return route.abort('internetdisconnected')
+    }
+    return route.continue()
+  })
+  await page.getByRole('button', { name: /^Procesar documentos pendientes \(\d+\)$/ }).click()
+  await expect(page.getByTestId('processing-retry')).toContainText('Sin conexión. Reintento')
+  await expect(page.getByTestId('documents-totals')).toHaveText(totalsRe(25, 0, 25), { timeout: 3 * 60_000 })
+  expect(aborted).toBe(2)
+  await expect(page.getByTestId('processing-error')).toHaveCount(0)
+  await expect(row).toContainText('Listo')
+  const { data: after } = await admin.from('documents').select('chunk_count').eq('id', doc!.id).single()
+  const { count } = await admin.from('document_chunks').select('id', { count: 'exact', head: true }).eq('document_id', doc!.id)
+  expect(after!.chunk_count).toBe(before)
+  expect(count).toBe(before)
+})

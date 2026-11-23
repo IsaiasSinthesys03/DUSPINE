@@ -28,9 +28,9 @@ const roles = [
 ]
 
 const users = [
-  { email: 'gerente@duspine.test', full_name: 'Mariana López (Gerente)', role_id: roles[0].id },
-  { email: 'residente@duspine.test', full_name: 'Carlos Pérez (Residente)', role_id: roles[1].id },
-  { email: 'cabo@duspine.test', full_name: 'Luis Canul (Cabo)', role_id: roles[2].id },
+  { email: 'gerente@duspine.test', full_name: 'Mariana López', role_id: roles[0].id },
+  { email: 'residente@duspine.test', full_name: 'Carlos Pérez', role_id: roles[1].id },
+  { email: 'cabo@duspine.test', full_name: 'Luis Canul', role_id: roles[2].id },
 ]
 
 const projects = [

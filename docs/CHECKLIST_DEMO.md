@@ -5,6 +5,7 @@ Lista corta para la presentación. El guion completo está en [`06_PRUEBAS_Y_HIT
 ## 1. Antes de salir (30 min antes)
 
 - [ ] Laptop conectada a corriente, modo "Alto rendimiento", notificaciones en "No molestar".
+- [ ] Suspensión y apagado de pantalla en **Nunca** mientras esté conectada (una suspensión a mitad del procesamiento de documentos lo interrumpe).
 - [ ] Internet probado y hotspot del celular listo como respaldo.
 - [ ] El proyecto de Supabase está activo (el panel no dice "Paused").
 
@@ -43,7 +44,8 @@ Si ya hay documentos procesados, basta con una pregunta cualquiera en el Asisten
 | Ollama apagado | Insignia "Ollama apagado" | `ollama serve` en una terminal y recargar la página. |
 | Falta un modelo | Insignia "Falta modelo" | `ollama pull qwen3:1.7b` o `ollama pull qwen3-embedding:0.6b`. |
 | El modelo tarda más de 90 s | Insignia "Respuesta de respaldo" | Es el mecanismo previsto: la respuesta sale de `respaldo_respuestas.json` con sus fuentes. Seguir con el guion. |
-| El procesamiento de documentos se atora | Documentos en "Procesando" mucho tiempo | Esperar; los que queden en error tienen botón "Reintentar". |
+| El procesamiento de documentos se interrumpe | Aviso rojo "Se interrumpió la conexión con el servidor…" o documentos en "Interrumpido" | Presionar otra vez **"Procesar documentos pendientes"**: continúa donde se quedó y no duplica fragmentos (los ya listos no se repiten). Un documento queda "Interrumpido" si lleva más de 3 min en "Procesando"; también tiene botón "Reintentar". Los que queden en "Error" muestran el motivo debajo del nombre. |
+| La laptop entra en espera durante la demo | La pantalla se apaga a mitad del procesamiento | Prevención: modo "Alto rendimiento", pantalla y suspensión en **Nunca** mientras esté conectada (Configuración → Sistema → Inicio/apagado y batería). Si pasa, despertar la laptop y aplicar la fila anterior. |
 | Respuestas pobres de `qwen3:1.7b` | Respuesta sin cifras | Cambiar al modelo alterno según `06_PRUEBAS_Y_HITOS.md` §4.1 (tarda 2–3 veces más). |
 
 ## 6. Después de la demo

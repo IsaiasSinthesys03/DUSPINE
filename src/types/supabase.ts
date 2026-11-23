@@ -147,6 +147,7 @@ export type Database = {
           pages: number | null
           processed_at: string | null
           processing_ms: number | null
+          processing_started_at: string | null
           project_id: string | null
           size_bytes: number
           status: string
@@ -164,6 +165,7 @@ export type Database = {
           pages?: number | null
           processed_at?: string | null
           processing_ms?: number | null
+          processing_started_at?: string | null
           project_id?: string | null
           size_bytes: number
           status?: string
@@ -181,6 +183,7 @@ export type Database = {
           pages?: number | null
           processed_at?: string | null
           processing_ms?: number | null
+          processing_started_at?: string | null
           project_id?: string | null
           size_bytes?: number
           status?: string
@@ -1088,6 +1091,7 @@ export type Database = {
         Returns: boolean
       }
       is_project_member: { Args: { p_project: string }; Returns: boolean }
+      is_trusted_backend: { Args: never; Returns: boolean }
       match_document_chunks: {
         Args: {
           filter_project_id?: string
