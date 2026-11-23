@@ -3,22 +3,31 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
+import { loginSchema, safeRedirect } from "@/lib/auth/login-schema"
 
-// La validación con zod y el parámetro "redirect" se completan en M1 (fase 3)
-export async function login(formData: FormData) {
+// email se devuelve para conservarlo: React 19 reinicia el formulario al terminar la acción
+export type LoginState = { error: string | null; email?: string }
+
+const INVALID_CREDENTIALS = "Correo o contraseña incorrectos"
+
+/**
+ * Inicio de sesión con validación zod. Los errores se devuelven como estado
+ * (useActionState) para mostrarlos sin recargar la página ni perder lo escrito.
+ */
+export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const parsed = loginSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  })
+  const email = String(formData.get("email") ?? "").slice(0, 200)
+  if (!parsed.success) return { error: INVALID_CREDENTIALS, email }
+
   const supabase = await createClient()
-
-  const email = String(formData.get("email") ?? "")
-  const password = String(formData.get("password") ?? "")
-
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-
-  if (error) {
-    redirect("/login?error=Correo o contraseña incorrectos")
-  }
+  const { error } = await supabase.auth.signInWithPassword(parsed.data)
+  if (error) return { error: INVALID_CREDENTIALS, email }
 
   revalidatePath("/", "layout")
-  redirect("/dashboard")
+  redirect(safeRedirect(formData.get("redirect")))
 }
 
 export async function signout() {

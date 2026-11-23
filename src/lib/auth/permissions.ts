@@ -1,20 +1,25 @@
 import 'server-only'
+import { cache, type ReactElement } from 'react'
+import { createElement } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { NoPermission } from '@/components/layout/no-permission'
+import {
+  PermissionError,
+  hasPermission,
+  type Capability,
+  type RoleKey,
+  type UserContext,
+} from '@/lib/auth/capabilities'
 
-export type UserContext = {
-  userId: string
-  organizationId: string
-  fullName: string
-  role: string
-  capabilities: string[]
-}
+export { PermissionError, hasPermission }
+export type { Capability, UserContext }
 
 /**
- * Usuario actual con su organización, rol y permisos (roles.capabilities como text[]).
- * Devuelve null si no hay sesión o el usuario no tiene perfil.
- * M1 (fase 3) agrega hasPermission, requirePagePermission y PermissionError.
+ * Usuario actual con su organización, rol y permisos.
+ * Una sola consulta (users + roles + organizations) y cache() para ejecutarse una vez por petición.
+ * Devuelve null si no hay sesión, si no existe en public.users o si is_active = false.
  */
-export async function getCurrentUserContext(): Promise<UserContext | null> {
+export const getCurrentUserContext = cache(async (): Promise<UserContext | null> => {
   const supabase = await createClient()
   const {
     data: { user },
@@ -23,36 +28,44 @@ export async function getCurrentUserContext(): Promise<UserContext | null> {
 
   const { data } = await supabase
     .from('users')
-    .select('organization_id, full_name, role:roles(display_name, capabilities)')
+    .select(
+      'organization_id, full_name, email, is_active, role:roles(key, display_name, capabilities), organization:organizations(name)'
+    )
     .eq('id', user.id)
-    .single()
+    .maybeSingle()
 
-  if (!data?.organization_id) return null
-
-  const rawRole: unknown = Array.isArray(data.role) ? data.role[0] : data.role
-  const role = rawRole as { display_name?: string; capabilities?: unknown } | null
-  const capabilities = Array.isArray(role?.capabilities)
-    ? role.capabilities.filter((c): c is string => typeof c === 'string')
-    : []
+  if (!data || !data.is_active || !data.role) return null
 
   return {
     userId: user.id,
     organizationId: data.organization_id,
-    fullName: data.full_name || user.email || 'Usuario',
-    role: role?.display_name ?? '',
-    capabilities,
+    organizationName: data.organization?.name ?? '',
+    fullName: data.full_name,
+    email: data.email,
+    role: { key: data.role.key as RoleKey, displayName: data.role.display_name },
+    capabilities: data.role.capabilities ?? [],
   }
-}
+})
 
-/** Indica si el usuario actual tiene el permiso indicado (p. ej. 'datos.cargar'). */
-export async function checkPermission(permission: string): Promise<boolean> {
+/** Para Server Actions: devuelve el contexto o lanza PermissionError. */
+export async function requirePermission(cap: Capability): Promise<UserContext> {
   const ctx = await getCurrentUserContext()
-  return ctx?.capabilities.includes(permission) ?? false
+  if (!ctx || !hasPermission(ctx, cap)) throw new PermissionError(cap)
+  return ctx
 }
 
-/** Para Server Actions: lanza un error si falta el permiso. */
-export async function requirePermission(permission: string) {
-  if (!(await checkPermission(permission))) {
-    throw new Error(`Falta el permiso '${permission}'`)
+export type PagePermissionResult =
+  | { ok: true; ctx: UserContext }
+  | { ok: false; element: ReactElement }
+
+/**
+ * Para páginas: si falta el permiso devuelve <NoPermission /> para renderizarlo.
+ * Uso: const r = await requirePagePermission('datos.cargar'); if (!r.ok) return r.element
+ */
+export async function requirePagePermission(cap: Capability): Promise<PagePermissionResult> {
+  const ctx = await getCurrentUserContext()
+  if (!ctx || !hasPermission(ctx, cap)) {
+    return { ok: false, element: createElement(NoPermission) }
   }
+  return { ok: true, ctx }
 }

@@ -177,6 +177,35 @@ describe('RLS y permisos', () => {
     expect(rpcErr).toBeNull()
     expect(data!.map((r) => r.content)).toEqual(['fragmento 1', 'fragmento 0', 'fragmento 2'])
     expect(data![0].similarity).toBeGreaterThan(data![1].similarity)
+
+    // La envolvente medida devuelve el mismo orden y el tiempo dentro de PostgreSQL
+    const { data: timed, error: timedErr } = await gerente.rpc('match_document_chunks_timed', {
+      query_embedding: `[${q.join(',')}]`,
+      match_count: 3,
+      filter_project_id: projectA,
+    })
+    expect(timedErr).toBeNull()
+    const result = timed as { search_ms: number; chunks: { content: string }[] }
+    expect(result.chunks.map((c) => c.content)).toEqual(['fragmento 1', 'fragmento 0', 'fragmento 2'])
+    expect(typeof result.search_ms).toBe('number')
+    expect(result.search_ms).toBeGreaterThanOrEqual(0)
+  })
+
+  it('ai_usage_logs acepta task_type network_roundtrip', async () => {
+    const gerente = await signIn('gerente@duspine.test')
+    const { data, error } = await gerente
+      .from('ai_usage_logs')
+      .insert({
+        task_type: 'network_roundtrip',
+        model: 'supabase',
+        latency_ms: 160.5,
+        success: true,
+        metadata: { operacion: 'prueba-rls' },
+      })
+      .select('id')
+      .single()
+    expect(error).toBeNull()
+    await admin.from('ai_usage_logs').delete().eq('id', data!.id)
   })
 
   it('upsert dos veces de (obra A, semana 3) deja una sola fila con el último valor', async () => {

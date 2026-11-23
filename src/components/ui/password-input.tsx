@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-interface PasswordInputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> {
+interface PasswordInputProps extends Omit<React.ComponentProps<"input">, "type"> {
   /** Adds a strength meter bar below (formularios de nueva contraseña) */
   showStrength?: boolean
   /** Additional className for the wrapper */

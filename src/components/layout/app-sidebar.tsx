@@ -12,13 +12,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { getCurrentUserContext } from "@/lib/auth/permissions"
+import type { UserContext } from "@/lib/auth/capabilities"
 
-export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const ctx = await getCurrentUserContext()
-
+export function AppSidebar({ ctx, ...props }: { ctx: UserContext } & React.ComponentProps<typeof Sidebar>) {
   return (
-    <Sidebar variant="inset" {...props}>
+    <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
@@ -29,7 +27,7 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">Duspine</span>
-                  <span className="truncate text-xs text-sidebar-foreground/60">Control de obra</span>
+                  <span className="truncate text-xs text-sidebar-foreground/60">{ctx.organizationName}</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -37,10 +35,10 @@ export async function AppSidebar({ ...props }: React.ComponentProps<typeof Sideb
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain capabilities={ctx?.capabilities ?? []} />
+        <NavMain capabilities={ctx.capabilities} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={{ name: ctx?.fullName ?? "Usuario", role: ctx?.role ?? "" }} />
+        <NavUser user={{ name: ctx.fullName, role: ctx.role.displayName }} />
       </SidebarFooter>
     </Sidebar>
   )

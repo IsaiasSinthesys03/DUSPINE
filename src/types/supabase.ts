@@ -560,6 +560,14 @@ export type Database = {
           similarity: number
         }[]
       }
+      match_document_chunks_timed: {
+        Args: {
+          filter_project_id?: string
+          match_count?: number
+          query_embedding: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never
