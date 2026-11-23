@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { dbErrorMessage } from '@/lib/network-errors'
 import { hasPermission, requirePermission, type UserContext } from '@/lib/auth/permissions'
 import { effectiveMias, PAGE_SIZE, type IncidentFilters } from './filters'
 import { OPEN_STATUSES, isStatus, type IncidentStatus } from './transitions'
@@ -119,7 +120,7 @@ export async function listCriticalOpen(limit = 5): Promise<IncidentRow[]> {
     .order('occurred_on', { ascending: false })
     .order('folio', { ascending: false })
     .limit(limit)
-  if (error) throw new Error(`No se pudieron leer las incidencias críticas: ${error.message}`)
+  if (error) throw new Error(dbErrorMessage(error, 'No se pudieron leer las incidencias críticas'))
   return (data as unknown as RawRow[]).map((r) => toRow(r, false))
 }
 

@@ -41,6 +41,19 @@ export class PermissionError extends Error {
   }
 }
 
+/**
+ * No se pudo hablar con Supabase al leer la sesión (corte de red). Extiende PermissionError para que
+ * todas las acciones que ya atrapan PermissionError devuelvan este mensaje en lugar de lanzar; las
+ * páginas lo distinguen y muestran <NoConnection /> en vez de "No tienes permiso".
+ */
+export class DbConnectionError extends PermissionError {
+  constructor() {
+    super('conexion')
+    this.name = 'DbConnectionError'
+    this.message = 'Sin conexión con la base de datos, reintenta.'
+  }
+}
+
 export function hasPermission(ctx: Pick<UserContext, 'capabilities'> | null, cap: Capability): boolean {
   return ctx?.capabilities.includes(cap) ?? false
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { clientActionError } from "@/lib/network-errors"
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { FileText, Loader2, Upload } from "lucide-react"
@@ -74,7 +75,12 @@ export function DocumentsUploadCard({ codes }: { codes: string[] }) {
           fd.append("archivos", item.file, item.name)
           if (item.code) fd.append(`obra_${idx}`, item.code)
         })
-        const r = await uploadDocuments(fd)
+        let r: Awaited<ReturnType<typeof uploadDocuments>>
+        try {
+          r = await uploadDocuments(fd)
+        } catch (err) {
+          r = { ok: false, error: clientActionError(err) }
+        }
         if (!r.ok) {
           toast.error(r.error)
           return

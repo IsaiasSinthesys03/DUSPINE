@@ -21,9 +21,9 @@ export default defineConfig({
   // Para correr un archivo suelto sin sus dependencias: `npx playwright test archivo.spec.ts --no-deps`.
   projects: [
     { name: 'datos', testMatch: /(carga|documentos)\.spec\.ts$/ },
-    { name: 'lectura', testMatch: /(acceso|tablero|asistente|metricas)\.spec\.ts$/, dependencies: ['datos'] },
+    { name: 'lectura', testMatch: /(acceso|tablero|asistente|metricas|red)\.spec\.ts$/, dependencies: ['datos'] },
     // Operación (Fases 11–16): usan datos temporales que borran al terminar
-    { name: 'operacion', testMatch: /(obras|incidencias)\.spec\.ts$/, dependencies: ['lectura'] },
+    { name: 'operacion', testMatch: /(obras|incidencias|fotos)\.spec\.ts$/, dependencies: ['lectura'] },
     { name: 'demo', testMatch: /demo\.spec\.ts$/, dependencies: ['operacion'] },
   ],
   webServer: {

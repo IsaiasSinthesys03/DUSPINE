@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { dbErrorMessage } from '@/lib/network-errors'
 import { requirePermission } from '@/lib/auth/permissions'
 import { logUsage } from '@/features/metricas/log-usage'
 import { RISK_TARGET_MS, RISK_THRESHOLD } from './config'
@@ -44,7 +45,7 @@ export async function getProjectRiskBoard(): Promise<RiskBoard> {
   ])
   const networkMs = round2(performance.now() - tRed0)
   for (const r of [projects, schedule, incidents]) {
-    if (r.error) throw new Error(`No se pudo leer el tablero: ${r.error.message}`)
+    if (r.error) throw new Error(dbErrorMessage(r.error, 'No se pudo leer el tablero'))
   }
 
   const projectIds = projects.data!.map((p) => p.id)
@@ -168,7 +169,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       .order('folio', { ascending: false }),
   ])
   if (project.error || schedule.error || incidents.error) {
-    throw new Error(`No se pudo leer la obra: ${(project.error ?? schedule.error ?? incidents.error)!.message}`)
+    throw new Error(dbErrorMessage((project.error ?? schedule.error ?? incidents.error)!, 'No se pudo leer la obra'))
   }
   if (!project.data) return null
 

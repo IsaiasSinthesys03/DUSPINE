@@ -17,3 +17,17 @@ export function backoffMs(attempt: number): number {
 }
 
 export const NETWORK_RETRIES = 5
+
+/** Mensaje único para cortes con Supabase durante la demo (carga, tablero, asistente, etc.). */
+export const NO_DB_CONNECTION = 'Sin conexión con la base de datos, reintenta.'
+
+/** Mensaje para el usuario de un error de base: el de conexión si es de red; si no, el habitual. */
+export function dbErrorMessage(err: { name?: string; message?: string; status?: number; code?: string } | null | undefined, fallback: string): string {
+  if (isNetworkError(err)) return NO_DB_CONNECTION
+  return `${fallback}: ${err?.message ?? 'error desconocido'}`
+}
+
+/** Para el navegador: una acción del servidor que lanzó (red caída o servidor reiniciando). */
+export function clientActionError(err: unknown): string {
+  return err instanceof Error && !isNetworkError(err) ? `Ocurrió un error: ${err.message}` : NO_DB_CONNECTION
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import { clientActionError } from "@/lib/network-errors"
 import { useRef, useState, useTransition } from "react"
 import { Download, FileSpreadsheet, Loader2, Upload } from "lucide-react"
 import { toast } from "sonner"
@@ -39,7 +40,13 @@ export function CsvUploadCard({ kind }: { kind: CsvKind }) {
     const text = await f.text()
     setFile({ name: f.name, text })
     startTransition(async () => {
-      const p = await previewCsv(kind, text)
+      let p: Awaited<ReturnType<typeof previewCsv>>
+      try {
+        p = await previewCsv(kind, text)
+      } catch (err) {
+        setFileError(clientActionError(err))
+        return
+      }
       if (p.errorArchivo) setFileError(p.errorArchivo)
       setPreview(p)
     })
@@ -48,7 +55,12 @@ export function CsvUploadCard({ kind }: { kind: CsvKind }) {
   function handleImport() {
     if (!file) return
     startTransition(async () => {
-      const r = await importCsv(kind, file.text, file.name)
+      let r: Awaited<ReturnType<typeof importCsv>>
+      try {
+        r = await importCsv(kind, file.text, file.name)
+      } catch (err) {
+        r = { ok: false, error: clientActionError(err) }
+      }
       if (!r.ok) {
         toast.error(r.error)
         return

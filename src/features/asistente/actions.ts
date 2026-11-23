@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { dbErrorMessage } from '@/lib/network-errors'
 import { PermissionError, requirePermission, type UserContext } from '@/lib/auth/permissions'
 import {
   chatModel,
@@ -150,7 +151,7 @@ async function resolveFilter(
     .select('id, code, name')
     .eq('organization_id', org)
     .eq('is_active', true)
-  if (error) return { error: `No se pudieron leer las obras: ${error.message}` }
+  if (error) return { error: dbErrorMessage(error, 'No se pudieron leer las obras') }
   if (projectId) {
     const chosen = projects.find((p) => p.id === projectId)
     if (!chosen) return { error: 'La obra elegida no existe.' }
@@ -216,7 +217,7 @@ export async function retrieveContext(input: { question: string; projectId?: str
     filter_project_id: filter?.id ?? undefined,
   })
   const networkMs = round2(performance.now() - tNet)
-  if (error) return { ok: false, error: `No se pudo buscar en los documentos: ${error.message}` }
+  if (error) return { ok: false, error: dbErrorMessage(error, 'No se pudo buscar en los documentos') }
 
   const result = data as {
     search_ms: number
@@ -268,7 +269,7 @@ export async function generateAnswer(input: { question: string; chunkIds: string
     .select('id, page_number, content, document:documents!inner(file_name)')
     .eq('organization_id', ctx.organizationId)
     .in('id', chunkIds)
-  if (error) return { ok: false, error: `No se pudieron leer los fragmentos: ${error.message}` }
+  if (error) return { ok: false, error: dbErrorMessage(error, 'No se pudieron leer los fragmentos') }
   // Mismo orden que la búsqueda (similitud)
   const chunks = chunkIds
     .map((id) => rows.find((r) => r.id === id))

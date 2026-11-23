@@ -1,5 +1,6 @@
 "use client"
 
+import { clientActionError } from "@/lib/network-errors"
 import { useState, useTransition } from "react"
 import { Loader2, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
@@ -24,7 +25,12 @@ export function ResetDemoButton() {
 
   function handleConfirm() {
     startTransition(async () => {
-      const r = await resetDemoData(text)
+      let r: Awaited<ReturnType<typeof resetDemoData>>
+      try {
+        r = await resetDemoData(text)
+      } catch (err) {
+        r = { ok: false, error: clientActionError(err) }
+      }
       if (!r.ok) {
         toast.error(r.error ?? "No se pudieron reiniciar los datos")
         return

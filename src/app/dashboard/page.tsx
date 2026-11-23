@@ -7,6 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { hasPermission, requirePagePermission } from "@/lib/auth/permissions"
 import { cn } from "@/lib/utils"
 import { getProjectRiskBoard } from "@/features/riesgo/queries"
+import { NoConnection } from "@/components/layout/no-connection"
+import { isNetworkError, NO_DB_CONNECTION } from "@/lib/network-errors"
 import { listCriticalOpen } from "@/features/incidencias/queries"
 import { CriticalIncidents } from "@/features/incidencias/components/critical-incidents"
 import { formatDeviation, RiskBadge } from "@/features/riesgo/components/risk-badge"
@@ -26,7 +28,15 @@ export default async function DashboardPage() {
   if (!access.ok) return access.element
   const { ctx } = access
 
-  const [board, critical] = await Promise.all([getProjectRiskBoard(), listCriticalOpen(5)])
+  let data: [Awaited<ReturnType<typeof getProjectRiskBoard>>, Awaited<ReturnType<typeof listCriticalOpen>>]
+  try {
+    data = await Promise.all([getProjectRiskBoard(), listCriticalOpen(5)])
+  } catch (err) {
+    // Corte de red con Supabase: mensaje claro en lugar del error genérico
+    if (err instanceof Error && (err.message === NO_DB_CONNECTION || isNetworkError(err))) return <NoConnection />
+    throw err
+  }
+  const [board, critical] = data
   const hasSchedule = board.rows.some((r) => r.status !== "sin_programa")
 
   if (!hasSchedule) {

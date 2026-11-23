@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { dbErrorMessage } from '@/lib/network-errors'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PermissionError, requirePermission, type UserContext } from '@/lib/auth/permissions'
 import {
@@ -48,7 +49,7 @@ async function projectMap(supabase: Supabase, organizationId: string) {
     .select('id, code')
     .eq('organization_id', organizationId)
     .eq('is_active', true)
-  if (error) throw new Error(`No se pudieron leer las obras: ${error.message}`)
+  if (error) throw new Error(dbErrorMessage(error, 'No se pudieron leer las obras'))
   return new Map(data.map((p) => [p.code.toUpperCase(), p.id]))
 }
 
@@ -138,7 +139,7 @@ export async function importCsv(kind: CsvKind, text: string, fileName: string): 
     errors: result.errores,
     created_by: ctx.userId,
   })
-  if (batchError) return { ok: false, error: `Se guardaron los datos pero no el historial: ${batchError.message}` }
+  if (batchError) return { ok: false, error: dbErrorMessage(batchError, 'Se guardaron los datos pero no el historial') }
 
   revalidate()
   return {
@@ -168,7 +169,7 @@ async function saveSchedule(
     .eq('organization_id', ctx.organizationId)
     .eq('actual_source', 'panel')
     .in('project_id', projectIds.length ? projectIds : ['00000000-0000-0000-0000-000000000000'])
-  if (capErr) return `No se pudo leer el programa actual: ${capErr.message}`
+  if (capErr) return dbErrorMessage(capErr, 'No se pudo leer el programa actual')
 
   const { rows: records, preserved } = preserveCaptured(
     rows.map((r) => ({
@@ -191,7 +192,7 @@ async function saveSchedule(
     const { error } = await supabase
       .from('project_schedule')
       .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,week' })
-    if (error) return `No se pudo guardar el programa: ${error.message}`
+    if (error) return dbErrorMessage(error, 'No se pudo guardar el programa')
   }
   return { preserved }
 }
@@ -239,7 +240,7 @@ async function saveIncidents(
     .from('incidents')
     .select('project_id, occurred_on, title, folio')
     .eq('organization_id', ctx.organizationId)
-  if (error) return `No se pudieron leer las incidencias: ${error.message}`
+  if (error) return dbErrorMessage(error, 'No se pudieron leer las incidencias')
 
   const withFolio = assignFolios(
     rows.map((r) => ({ ...r, projectId: projects.get(r.code)! })),
@@ -266,7 +267,7 @@ async function saveIncidents(
     const { error: upsertError } = await supabase
       .from('incidents')
       .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,occurred_on,title' })
-    if (upsertError) return `No se pudieron guardar las incidencias: ${upsertError.message}`
+    if (upsertError) return dbErrorMessage(upsertError, 'No se pudieron guardar las incidencias')
   }
   return null
 }
@@ -348,7 +349,7 @@ export async function uploadDocuments(formData: FormData): Promise<UploadResult>
       .from(STORAGE_BUCKET)
       .upload(path, file, { contentType: check.mimeType, upsert: true })
     if (uploadError) {
-      reject(`No se pudo subir: ${uploadError.message}`)
+      reject(dbErrorMessage(uploadError, 'No se pudo subir'))
       continue
     }
 
@@ -364,7 +365,7 @@ export async function uploadDocuments(formData: FormData): Promise<UploadResult>
     })
     if (insertError) {
       await admin.storage.from(STORAGE_BUCKET).remove([path])
-      reject(`No se pudo registrar: ${insertError.message}`)
+      reject(dbErrorMessage(insertError, 'No se pudo registrar'))
       continue
     }
     subidos++
@@ -492,7 +493,7 @@ export async function listImportBatches(): Promise<ImportBatch[]> {
     .eq('organization_id', ctx.organizationId)
     .order('created_at', { ascending: false })
     .limit(20)
-  if (error) throw new Error(`No se pudo leer el historial: ${error.message}`)
+  if (error) throw new Error(dbErrorMessage(error, 'No se pudo leer el historial'))
   return data.map((b) => ({
     id: b.id,
     createdAt: b.created_at,

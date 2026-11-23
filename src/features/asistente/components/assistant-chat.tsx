@@ -1,5 +1,6 @@
 "use client"
 
+import { clientActionError } from "@/lib/network-errors"
 import { Fragment, useState } from "react"
 import { AlertTriangle, Loader2, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -104,6 +105,18 @@ export function AssistantChat({ projects, initialProjectId }: { projects: Projec
         sources: a.ok && a.sources ? a.sources : turn.sources,
         timings: { ...turn.timings, llmMs: a.ok ? a.llmMs : null },
       })
+    } catch (err) {
+      // Corte de red con el servidor o con Supabase: mensaje claro en lugar de quedarse sin respuesta
+      setCurrent((c) => ({
+        question: q,
+        filter: c?.filter ?? null,
+        sources: c?.sources ?? [],
+        timings: c?.timings ?? emptyTimings,
+        answer: null,
+        usedFallback: false,
+        noContext: false,
+        error: clientActionError(err),
+      }))
     } finally {
       setThinking(false)
     }
