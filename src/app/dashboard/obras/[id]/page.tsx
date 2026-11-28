@@ -16,6 +16,8 @@ import { getProjectTeam } from "@/features/obras/queries"
 import { phaseLabel } from "@/features/obras/schemas"
 import { CostCards } from "@/features/obras/components/cost-cards"
 import { TeamTab } from "@/features/obras/components/team-tab"
+import { getProgressGallery } from "@/features/avance/queries"
+import { ProgressGallery } from "@/features/avance/components/progress-gallery"
 
 export const dynamic = "force-dynamic"
 
@@ -48,7 +50,7 @@ export default async function ObraPage({
   const detail = await getProjectDetail(id)
   if (!detail) notFound()
   const { project, schedule, risk, threshold, incidents } = detail
-  const team = await getProjectTeam(project.id)
+  const [team, gallery] = await Promise.all([getProjectTeam(project.id), getProgressGallery(project.id)])
   const costs = projectCostSummary(project.contingencyBudget, incidents)
   const requested = (await searchParams).pestana
   const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : "resumen"
@@ -202,9 +204,7 @@ export default async function ObraPage({
         <TabsContent value="avance">
           <Card>
             <CardContent className="pt-6">
-              <p className="py-6 text-center text-sm text-muted-foreground" data-testid="progress-gallery-empty">
-                Aún no hay capturas de avance con fotos para esta obra.
-              </p>
+              <ProgressGallery groups={gallery} />
             </CardContent>
           </Card>
         </TabsContent>

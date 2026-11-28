@@ -6,7 +6,7 @@
 import { createClient } from '@/lib/supabase/client'
 import { registerIncidentPhoto } from './actions'
 import { compressImage } from './compress'
-import { EVIDENCE_BUCKET, incidentPhotoPath, validateCompressed, validateImage } from './paths'
+import { EVIDENCE_BUCKET, incidentPhotoPath, progressPhotoPath, validateCompressed, validateImage } from './paths'
 
 export type UploadStage = 'comprimiendo' | 'subiendo' | 'registrando'
 
@@ -53,4 +53,40 @@ export async function uploadIncidentPhoto(
     await supabase.storage.from(EVIDENCE_BUCKET).remove([path])
     return { ok: false, error: 'Se interrumpió la conexión. Intenta de nuevo.' }
   }
+}
+
+/**
+ * Foto de avance: valida, comprime (sin EXIF) y sube a {org}/{obra}/avance/{semana}/{captura}/.
+ * No registra la fila: la RPC capture_progress registra captura y fotos juntas.
+ */
+export async function uploadProgressPhoto(
+  file: File,
+  target: { orgId: string; projectId: string; week: number; captureId: string },
+  onStage?: (s: UploadStage) => void
+): Promise<{ ok: true; path: string; size: number; width: number; height: number } | { ok: false; error: string }> {
+  const check = validateImage({ type: file.type, size: file.size })
+  if (!check.ok) return check
+  onStage?.('comprimiendo')
+  let compressed: { blob: Blob; width: number; height: number }
+  try {
+    compressed = await compressImage(file)
+  } catch {
+    return { ok: false, error: 'No se pudo leer la foto. Intenta con otra.' }
+  }
+  const size = validateCompressed(compressed.blob.size)
+  if (!size.ok) return size
+  onStage?.('subiendo')
+  const path = progressPhotoPath(target.orgId, target.projectId, target.week, target.captureId, crypto.randomUUID())
+  const { error } = await createClient()
+    .storage.from(EVIDENCE_BUCKET)
+    .upload(path, compressed.blob, { contentType: 'image/jpeg', upsert: false })
+  if (error) {
+    return { ok: false, error: /row-level security|unauthorized|403/i.test(error.message) ? 'No tienes permiso para subir fotos de avance' : `No se pudo subir la foto: ${error.message}` }
+  }
+  return { ok: true, path, size: compressed.blob.size, width: compressed.width, height: compressed.height }
+}
+
+/** Borra fotos ya subidas (cuando la captura no se pudo guardar). */
+export async function removeUploaded(paths: string[]): Promise<void> {
+  if (paths.length) await createClient().storage.from(EVIDENCE_BUCKET).remove(paths)
 }

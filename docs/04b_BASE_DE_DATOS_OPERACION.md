@@ -22,6 +22,7 @@ Archivos de migración (en orden):
 | `supabase/migrations/20261124000100_operacion_rls.sql` | §3: RLS de tablas y de Storage, bucket `evidencias` |
 | `supabase/migrations/20261124000200_operacion_realtime.sql` | §4: publicación de Realtime |
 | `supabase/migrations/20261124000400_guardias_backend.sql` | Ajuste de la Fase 10: `is_trusted_backend()` (§2.0) y las guardias de permiso lo respetan |
+| `supabase/migrations/20261124000700_programa_restaurable.sql` | Ajuste de la Fase 14: el backend de confianza puede regresar una semana capturada a su valor del CSV (los usuarios no) |
 | `supabase/migrations/20261124000500_revocar_funciones_internas.sql` | Ajuste de seguridad de la Fase 10: revoca EXECUTE de funciones internas (§2.0) |
 | `supabase/migrations/20261124000300_capture_progress_id.sql` | Ajuste de la Fase 10: `capture_progress` recibe el id de la captura (`p_capture`) para que las fotos se suban antes a su carpeta |
 

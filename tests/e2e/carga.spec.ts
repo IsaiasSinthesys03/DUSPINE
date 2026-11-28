@@ -22,6 +22,7 @@ async function reset(page: Page) {
   await page.getByLabel('Escribe REINICIAR para confirmar').fill('REINICIAR')
   await page.getByRole('button', { name: 'Reiniciar', exact: true }).click()
   await expect(page.getByTestId('hito-summary')).toContainText('Semanas de programa: 0/36')
+  await expect(page.getByTestId('hito-summary')).toContainText('Documentos: 0 cargados')
 }
 
 /** Sube un CSV, espera la vista previa y carga; devuelve el texto del resultado y el tiempo (ms). */

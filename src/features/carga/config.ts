@@ -41,5 +41,6 @@ export const CSV_TEMPLATES = {
 export function importResultMessage(cargadas: number, total: number, errores: number, conservadas = 0): string {
   const base = `Se cargaron ${cargadas} de ${total} filas · ${errores} errores`
   // Solo se agrega si hay semanas capturadas en el panel: tras un reinicio el texto del Hito 1 no cambia
-  return conservadas > 0 ? `${base} · Se conservaron ${conservadas} semanas capturadas en el panel` : base
+  if (conservadas === 1) return `${base} · Se conservó 1 semana capturada en el panel`
+  return conservadas > 1 ? `${base} · Se conservaron ${conservadas} semanas capturadas en el panel` : base
 }

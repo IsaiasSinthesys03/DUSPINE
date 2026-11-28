@@ -78,12 +78,10 @@ export async function previewCsv(kind: CsvKind, text: string): Promise<PreviewRe
   if (text.length > MAX_CSV_BYTES) return { ...empty, errorArchivo: 'El archivo supera 2 MB' }
 
   const supabase = await createClient()
-  const projects = await projectMap(supabase, ctx.organizationId)
+  const { projects, existing } = await loadImportContext(supabase, ctx.organizationId, kind)
   const codes = [...projects.keys()]
   const result =
-    kind === 'incidencias'
-      ? await withPanelConflicts(supabase, ctx, projects, parseIncidentsCsv(text, codes))
-      : parse(kind, text, codes)
+    kind === 'incidencias' ? withPanelConflicts(projects, parseIncidentsCsv(text, codes), existing!) : parse(kind, text, codes)
   return {
     ...result,
     validas: [], // la vista previa solo necesita los totales
@@ -98,6 +96,35 @@ export type ImportResult =
   | { ok: true; total: number; cargadas: number; errores: RowError[]; filasConError: number; conservadas: number; ms: number }
   | { ok: false; error: string }
 
+type ExistingIncident = { project_id: string; occurred_on: string; title: string; folio: number; source: string }
+type CapturedWeek = { projectId: string; week: number; actual: number | null }
+
+/**
+ * Lo que la carga necesita leer, en una sola ida y vuelta en paralelo (RNF-03: CSV de 50 filas en
+ * menos de 3 s, aun con red lenta): las obras y, según el archivo, las incidencias existentes (para
+ * folios y choques con el panel) o las semanas capturadas en el panel (para conservarlas).
+ */
+async function loadImportContext(supabase: Supabase, organizationId: string, kind: CsvKind) {
+  const [projects, extra] = await Promise.all([
+    projectMap(supabase, organizationId),
+    kind === 'incidencias'
+      ? supabase.from('incidents').select('project_id, occurred_on, title, folio, source').eq('organization_id', organizationId)
+      : supabase.from('project_schedule').select('project_id, week, actual_progress').eq('organization_id', organizationId).eq('actual_source', 'panel'),
+  ])
+  if (extra.error) throw new Error(dbErrorMessage(extra.error, 'No se pudieron leer los datos actuales'))
+  if (kind === 'incidencias') {
+    const rows = extra.data as unknown as (Omit<ExistingIncident, 'folio'> & { folio: number | null })[]
+    // folio nunca es nulo en la base (trigger + check); el tipo generado lo marca opcional
+    return { projects, existing: rows.map((r) => ({ ...r, folio: r.folio ?? 0 })) as ExistingIncident[], captured: null }
+  }
+  const rows = extra.data as unknown as { project_id: string; week: number; actual_progress: number | null }[]
+  return {
+    projects,
+    existing: null,
+    captured: rows.map((c) => ({ projectId: c.project_id, week: c.week, actual: c.actual_progress === null ? null : Number(c.actual_progress) })) as CapturedWeek[],
+  }
+}
+
 export async function importCsv(kind: CsvKind, text: string, fileName: string): Promise<ImportResult> {
   const t0 = performance.now()
   let ctx: UserContext
@@ -110,21 +137,27 @@ export async function importCsv(kind: CsvKind, text: string, fileName: string): 
   if (text.length > MAX_CSV_BYTES) return { ok: false, error: 'El archivo supera 2 MB' }
 
   const supabase = await createClient()
-  const projects = await projectMap(supabase, ctx.organizationId)
+  let context: Awaited<ReturnType<typeof loadImportContext>>
+  try {
+    context = await loadImportContext(supabase, ctx.organizationId, kind)
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'No se pudieron leer los datos actuales' }
+  }
+  const { projects } = context
 
   // Se valida otra vez en el servidor: no se confía en la vista previa
   const codes = [...projects.keys()]
-  const incidents = kind === 'incidencias' ? await withPanelConflicts(supabase, ctx, projects, parseIncidentsCsv(text, codes)) : null
+  const incidents = kind === 'incidencias' ? withPanelConflicts(projects, parseIncidentsCsv(text, codes), context.existing!) : null
   const result = incidents ?? parse(kind, text, codes)
   if (result.errorArchivo) return { ok: false, error: result.errorArchivo }
 
   let conservadas = 0
   if (kind === 'programa') {
-    const saved = await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, codes).validas)
+    const saved = await saveSchedule(supabase, ctx, projects, parseScheduleCsv(text, codes).validas, context.captured!)
     if (typeof saved === 'string') return { ok: false, error: saved }
     conservadas = saved.preserved
   } else {
-    const saveError = await saveIncidents(supabase, ctx, projects, incidents!.validas)
+    const saveError = await saveIncidents(supabase, ctx, projects, incidents!.validas, context.existing!)
     if (saveError) return { ok: false, error: saveError }
   }
 
@@ -157,20 +190,11 @@ async function saveSchedule(
   supabase: Supabase,
   ctx: UserContext,
   projects: Map<string, string>,
-  rows: ReturnType<typeof parseScheduleCsv>['validas']
+  rows: ReturnType<typeof parseScheduleCsv>['validas'],
+  captured: CapturedWeek[]
 ): Promise<string | { preserved: number }> {
   const now = new Date().toISOString()
-  const projectIds = [...new Set(rows.map((r) => projects.get(r.code)!))]
-
   // Semanas capturadas en el panel: conservan su avance real (también lo garantiza guard_schedule_update)
-  const { data: captured, error: capErr } = await supabase
-    .from('project_schedule')
-    .select('project_id, week, actual_progress')
-    .eq('organization_id', ctx.organizationId)
-    .eq('actual_source', 'panel')
-    .in('project_id', projectIds.length ? projectIds : ['00000000-0000-0000-0000-000000000000'])
-  if (capErr) return dbErrorMessage(capErr, 'No se pudo leer el programa actual')
-
   const { rows: records, preserved } = preserveCaptured(
     rows.map((r) => ({
       organization_id: ctx.organizationId,
@@ -182,11 +206,7 @@ async function saveSchedule(
       actual_source: 'csv' as 'csv' | 'panel',
       updated_at: now,
     })),
-    (captured ?? []).map((c) => ({
-      projectId: c.project_id,
-      week: c.week,
-      actual: c.actual_progress === null ? null : Number(c.actual_progress),
-    }))
+    captured
   )
   for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
     const { error } = await supabase
@@ -202,27 +222,23 @@ async function saveSchedule(
  * (misma obra, fecha y título) y las agrega como error. Así el CSV nunca convierte una
  * incidencia del panel en una del CSV.
  */
-async function withPanelConflicts(
-  supabase: Supabase,
-  ctx: UserContext,
+function withPanelConflicts(
   projects: Map<string, string>,
-  parsed: ReturnType<typeof parseIncidentsCsv>
-): Promise<ReturnType<typeof parseIncidentsCsv>> {
+  parsed: ReturnType<typeof parseIncidentsCsv>,
+  existing: ExistingIncident[]
+): ReturnType<typeof parseIncidentsCsv> {
   if (parsed.errorArchivo || parsed.validas.length === 0) return parsed
-  const { data } = await supabase
-    .from('incidents')
-    .select('project_id, occurred_on, title, folio')
-    .eq('organization_id', ctx.organizationId)
-    .eq('source', 'panel')
   const codeById = new Map([...projects].map(([code, id]) => [id, code]))
   const { validas, errores } = rejectPanelConflicts(
     parsed.validas,
-    (data ?? []).map((p) => ({
-      projectId: p.project_id,
-      occurredOn: p.occurred_on,
-      title: p.title,
-      label: `${codeById.get(p.project_id) ?? '?'}-${p.folio}`,
-    })),
+    existing
+      .filter((p) => p.source === 'panel')
+      .map((p) => ({
+        projectId: p.project_id,
+        occurredOn: p.occurred_on,
+        title: p.title,
+        label: `${codeById.get(p.project_id) ?? '?'}-${p.folio}`,
+      })),
     projects
   )
   return { ...parsed, validas, errores: [...parsed.errores, ...errores].sort((a, b) => a.fila - b.fila) }
@@ -232,37 +248,29 @@ async function saveIncidents(
   supabase: Supabase,
   ctx: UserContext,
   projects: Map<string, string>,
-  rows: ReturnType<typeof parseIncidentsCsv>['validas']
+  rows: ReturnType<typeof parseIncidentsCsv>['validas'],
+  existing: ExistingIncident[]
 ): Promise<string | null> {
   // Folio por obra: las incidencias existentes conservan el suyo; las nuevas toman el siguiente
   // número después del máximo de la obra, en orden de fecha
-  const { data: existing, error } = await supabase
-    .from('incidents')
-    .select('project_id, occurred_on, title, folio')
-    .eq('organization_id', ctx.organizationId)
-  if (error) return dbErrorMessage(error, 'No se pudieron leer las incidencias')
-
   const withFolio = assignFolios(
     rows.map((r) => ({ ...r, projectId: projects.get(r.code)! })),
-    // folio nunca es nulo en la base (trigger + check); el tipo generado lo marca opcional
-    existing.map((e) => ({ ...e, folio: e.folio ?? 0 }))
+    existing
   )
-  const records = withFolio.map((r) => {
-    return {
-      organization_id: ctx.organizationId,
-      project_id: r.projectId,
-      folio: r.folio,
-      occurred_on: r.occurredOn,
-      category: r.category,
-      priority: r.priority,
-      status: r.status,
-      title: r.title,
-      description: r.description,
-      estimated_cost: r.estimatedCost,
-      source: 'csv' as const,
-      created_by: ctx.userId,
-    }
-  })
+  const records = withFolio.map((r) => ({
+    organization_id: ctx.organizationId,
+    project_id: r.projectId,
+    folio: r.folio,
+    occurred_on: r.occurredOn,
+    category: r.category,
+    priority: r.priority,
+    status: r.status,
+    title: r.title,
+    description: r.description,
+    estimated_cost: r.estimatedCost,
+    source: 'csv' as const,
+    created_by: ctx.userId,
+  }))
   for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
     const { error: upsertError } = await supabase
       .from('incidents')
@@ -271,7 +279,6 @@ async function saveIncidents(
   }
   return null
 }
-
 // ─── Documentos ─────────────────────────────────────────────────────────────
 
 export type UploadResult =
@@ -549,6 +556,17 @@ export async function resetDemoData(confirmacion: string): Promise<{ ok: boolean
     if (error) return { ok: false, error: `No se pudo borrar ${table}: ${error.message}` }
   }
 
+  // Verificación: el reinicio debe dejar la demo vacía; si algo quedó, se dice en lugar de fallar en silencio
+  const leftovers = await Promise.all(
+    (['documents', 'incidents', 'project_schedule'] as const).map(async (table) => {
+      const { count } = await admin.from(table).select('id', { count: 'exact', head: true }).eq('organization_id', org)
+      return [table, count ?? 0] as const
+    })
+  )
+  const remaining = leftovers.filter(([, n]) => n > 0)
+  if (remaining.length) {
+    return { ok: false, error: `El reinicio no borró todo: quedan ${remaining.map(([t, n]) => `${n} en ${t}`).join(', ')}. Presiona otra vez "Reiniciar".` }
+  }
   revalidate()
   return { ok: true }
 }

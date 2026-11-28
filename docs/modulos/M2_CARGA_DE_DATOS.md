@@ -82,7 +82,7 @@ export function preserveCaptured(
   captured: { projectId: string; week: number; actual: number }[]
 ): { rows: ScheduleInsert[]; preserved: number }
 ```
-El resultado agrega " · Se conservaron X semanas capturadas en el panel" **solo si X > 0**: "Se cargaron 36 de 36 filas · 0 errores · Se conservaron 2 semanas capturadas en el panel". Después de un reinicio X = 0 y el texto del Hito 1 no cambia.
+El resultado agrega " · Se conservaron X semanas capturadas en el panel" (en singular: " · Se conservó 1 semana capturada en el panel") **solo si X > 0**: "Se cargaron 36 de 36 filas · 0 errores · Se conservaron 2 semanas capturadas en el panel". Después de un reinicio X = 0 y el texto del Hito 1 no cambia.
 
 ### 3.3 `incidencias.csv`
 | Columna | Regla | Mensaje |

@@ -42,3 +42,9 @@ describe('importResultMessage', () => {
     )
   })
 })
+
+describe('importResultMessage en singular', () => {
+  it('1 semana', () => {
+    expect(importResultMessage(36, 36, 0, 1)).toBe('Se cargaron 36 de 36 filas · 0 errores · Se conservó 1 semana capturada en el panel')
+  })
+})
