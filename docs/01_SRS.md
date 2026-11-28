@@ -110,6 +110,7 @@ Permisos (se guardan como arreglo de texto en `roles.capabilities`; catálogo en
 | `metricas.ver` | ✔ | ✔ | |
 | `incidencias.registrar` | ✔ | ✔ | ✔ |
 | `incidencias.gestionar` | ✔ | ✔ | |
+| `incidencias.costos` | ✔ | ✔ | |
 | `incidencias.comentar` | ✔ | ✔ | ✔ |
 | `avance.capturar` | ✔ | ✔ | |
 | `equipo.gestionar` | ✔ | | |
@@ -247,7 +248,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | RF-M8-09 | El detalle muestra el historial de la incidencia (creación, estados con motivo, asignaciones, costos, ediciones, fotos y comentarios) con actor y hora. | O |
 | RF-M8-10 | Toda incidencia Abierta o En revisión cuenta en "Incidencias abiertas" del tablero, sin importar su origen; Cerrada y Rechazada no cuentan. | O |
 | RF-M8-11 | El tablero muestra las 5 incidencias críticas abiertas más recientes con enlace a su detalle. | B |
-| RF-M8-12 | Los costos (estimado y real) y sus totales solo los ve y edita quien tiene `incidencias.gestionar`. | O |
+| RF-M8-12 | Los costos (estimado y real) y sus totales solo los ve y edita quien tiene `incidencias.costos` (desde la Fase 15; antes `incidencias.gestionar`). | O |
 
 ### 3.9 M9 – Evidencia con fotos (Fase 13)
 

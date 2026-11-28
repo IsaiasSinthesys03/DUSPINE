@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorMessage } from '@/lib/network-errors'
+import { fetchIncidentCosts, type IncidentCost } from './costs-server'
 import { hasPermission, requirePermission, type UserContext } from '@/lib/auth/permissions'
 import { effectiveMias, PAGE_SIZE, type IncidentFilters } from './filters'
 import { OPEN_STATUSES, isStatus, type IncidentStatus } from './transitions'
@@ -10,6 +11,8 @@ import { OPEN_STATUSES, isStatus, type IncidentStatus } from './transitions'
 // quien gestiona o carga datos ve todas; el cabo, solo las de obras donde es miembro (§3.4).
 
 export const canManage = (ctx: UserContext) => hasPermission(ctx, 'incidencias.gestionar')
+/** Costos (estimado, real y totales): capacidad propia desde la Fase 15 */
+export const canSeeCosts = (ctx: UserContext) => hasPermission(ctx, 'incidencias.costos')
 
 export type IncidentRow = {
   id: string
@@ -25,7 +28,7 @@ export type IncidentRow = {
 }
 
 const SELECT_ROW =
-  'id, folio, occurred_on, title, priority, status, source, estimated_cost, project:projects!incidents_project_id_fkey(code), assignee:users!incidents_assigned_to_fkey(full_name)'
+  'id, folio, occurred_on, title, priority, status, source, project:projects!incidents_project_id_fkey(code), assignee:users!incidents_assigned_to_fkey(full_name)'
 
 type RawRow = {
   id: string
@@ -35,12 +38,11 @@ type RawRow = {
   priority: string
   status: string
   source: string
-  estimated_cost: number
   project: { code: string } | null
   assignee: { full_name: string } | null
 }
 
-function toRow(r: RawRow, showCosts: boolean): IncidentRow {
+function toRow(r: RawRow, cost: number | null): IncidentRow {
   const code = r.project?.code ?? '?'
   return {
     id: r.id,
@@ -52,7 +54,7 @@ function toRow(r: RawRow, showCosts: boolean): IncidentRow {
     status: r.status,
     assignedName: r.assignee?.full_name ?? null,
     source: r.source,
-    estimatedCost: showCosts ? Number(r.estimated_cost) : null,
+    estimatedCost: cost,
   }
 }
 
@@ -91,20 +93,24 @@ export async function listIncidents(f: IncidentFilters): Promise<{
     .range(from, from + PAGE_SIZE - 1)
   if (error) throw new Error(`No se pudieron leer las incidencias: ${error.message}`)
 
+  // Costos solo con incidencias.costos, por la función incident_costs (la base no deja leer las columnas)
   let totals: { openEstimated: number; closedActual: number } | null = null
-  if (manage) {
-    const { data: all } = await supabase
-      .from('incidents')
-      .select('status, estimated_cost, actual_cost')
-      .eq('organization_id', ctx.organizationId)
+  let costById = new Map<string, IncidentCost>()
+  if (canSeeCosts(ctx)) {
+    costById = await fetchIncidentCosts(supabase)
     totals = { openEstimated: 0, closedActual: 0 }
-    for (const i of all ?? []) {
-      if ((OPEN_STATUSES as readonly string[]).includes(i.status)) totals.openEstimated += Number(i.estimated_cost)
-      if (i.status === 'CLOSED') totals.closedActual += Number(i.actual_cost ?? 0)
+    for (const c of costById.values()) {
+      if ((OPEN_STATUSES as readonly string[]).includes(c.status)) totals.openEstimated += c.estimated
+      if (c.status === 'CLOSED') totals.closedActual += c.actual ?? 0
     }
   }
 
-  return { rows: (data as unknown as RawRow[]).map((r) => toRow(r, manage)), total: count ?? 0, totals, mias }
+  return {
+    rows: (data as unknown as RawRow[]).map((r) => toRow(r, costById.get(r.id)?.estimated ?? null)),
+    total: count ?? 0,
+    totals,
+    mias,
+  }
 }
 
 /** Las 5 incidencias críticas abiertas más recientes (bloque del tablero, M8 §4.4). */
@@ -121,7 +127,7 @@ export async function listCriticalOpen(limit = 5): Promise<IncidentRow[]> {
     .order('folio', { ascending: false })
     .limit(limit)
   if (error) throw new Error(dbErrorMessage(error, 'No se pudieron leer las incidencias críticas'))
-  return (data as unknown as RawRow[]).map((r) => toRow(r, false))
+  return (data as unknown as RawRow[]).map((r) => toRow(r, null))
 }
 
 export type ProjectOption = { id: string; code: string; name: string }
@@ -177,7 +183,7 @@ export const getIncident = cache(async (id: string): Promise<IncidentDetail | nu
   const { data: i, error } = await supabase
     .from('incidents')
     .select(
-      'id, folio, project_id, category, priority, status, status_reason, title, description, occurred_on, location_note, source, created_by, assigned_to, estimated_cost, actual_cost, project:projects!incidents_project_id_fkey(code, name)'
+      'id, folio, project_id, category, priority, status, status_reason, title, description, occurred_on, location_note, source, created_by, assigned_to, project:projects!incidents_project_id_fkey(code, name)'
     )
     .eq('organization_id', ctx.organizationId)
     .eq('id', id)
@@ -185,6 +191,7 @@ export const getIncident = cache(async (id: string): Promise<IncidentDetail | nu
   if (error) throw new Error(`No se pudo leer la incidencia: ${error.message}`)
   if (!i || !isStatus(i.status)) return null
 
+  const cost = canSeeCosts(ctx) ? (await fetchIncidentCosts(supabase, { incidentIds: [i.id] })).get(i.id) ?? null : null
   const [users, comments, events, photos, members] = await Promise.all([
     supabase.from('users').select('id, full_name, role:roles(display_name)').eq('organization_id', ctx.organizationId),
     supabase.from('incident_comments').select('id, author_id, body, created_at').eq('incident_id', id).order('created_at'),
@@ -217,7 +224,7 @@ export const getIncident = cache(async (id: string): Promise<IncidentDetail | nu
     source: i.source,
     createdBy: i.created_by ? { id: i.created_by, name: name(i.created_by), role: byId.get(i.created_by)?.role ?? '' } : null,
     assignedTo: i.assigned_to ? { id: i.assigned_to, name: name(i.assigned_to) } : null,
-    costs: canManage(ctx) ? { estimated: Number(i.estimated_cost), actual: i.actual_cost === null ? null : Number(i.actual_cost) } : null,
+    costs: cost ? { estimated: cost.estimated, actual: cost.actual } : null,
     photos: {
       problema: photos.data!.filter((p) => p.kind === 'problema').length,
       solucion: photos.data!.filter((p) => p.kind === 'solucion').length,

@@ -87,7 +87,7 @@ export async function createIncident(input: unknown): Promise<ActionResult<{ id:
       description: d.description,
       occurred_on: d.occurredOn,
       location_note: d.locationNote ?? null,
-      estimated_cost: manage ? (d.estimatedCost ?? 0) : 0,
+      estimated_cost: hasPermission(ctx, 'incidencias.costos') ? (d.estimatedCost ?? 0) : 0,
       source: 'panel',
       created_by: ctx.userId,
     })
@@ -185,7 +185,7 @@ export async function changeIncidentStatus(id: string, input: unknown): Promise<
 
   const patch: { status: string; status_reason?: string; actual_cost?: number } = { status: d.to }
   if (t.needsReason) patch.status_reason = d.reason
-  if (t.allowsActualCost && d.actualCost !== undefined && manage) patch.actual_cost = d.actualCost
+  if (t.allowsActualCost && d.actualCost !== undefined && hasPermission(ctx, 'incidencias.costos')) patch.actual_cost = d.actualCost
   const { error } = await supabase.from('incidents').update(patch).eq('id', id)
   if (error) return { ok: false, error: dbError(error, 'No se pudo cambiar el estado') }
   revalidateIncident(id, inc.project_id)
@@ -193,7 +193,7 @@ export async function changeIncidentStatus(id: string, input: unknown): Promise<
 }
 
 export async function updateIncidentCosts(id: string, input: unknown): Promise<ActionResult> {
-  const ctx = await guard('incidencias.gestionar')
+  const ctx = await guard('incidencias.costos')
   if (denied(ctx)) return ctx
   if (!isGuid(id)) return { ok: false, error: 'Incidencia no válida' }
   const parsed = costSchema.safeParse(input)

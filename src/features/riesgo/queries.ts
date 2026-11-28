@@ -2,7 +2,8 @@ import 'server-only'
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorMessage } from '@/lib/network-errors'
-import { requirePermission } from '@/lib/auth/permissions'
+import { hasPermission, requirePermission } from '@/lib/auth/permissions'
+import { fetchIncidentCosts, type IncidentCost } from '@/features/incidencias/costs-server'
 import { logUsage } from '@/features/metricas/log-usage'
 import { RISK_TARGET_MS, RISK_THRESHOLD } from './config'
 import { deviationOf, evaluateRisk, sortRiskResults, type RiskResult } from './evaluate-risk'
@@ -132,7 +133,8 @@ export type ProjectDetail = {
     priority: string
     status: string
     title: string
-    estimatedCost: number
+    /** null si el usuario no tiene incidencias.costos */
+    estimatedCost: number | null
     actualCost: number | null
   }[]
 }
@@ -162,7 +164,7 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       .order('week'),
     supabase
       .from('incidents')
-      .select('id, folio, occurred_on, category, priority, status, title, estimated_cost, actual_cost')
+      .select('id, folio, occurred_on, category, priority, status, title')
       .eq('organization_id', org)
       .eq('project_id', projectId)
       .order('occurred_on', { ascending: false })
@@ -172,6 +174,8 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
     throw new Error(dbErrorMessage((project.error ?? schedule.error ?? incidents.error)!, 'No se pudo leer la obra'))
   }
   if (!project.data) return null
+  // Costos solo con incidencias.costos, por la función incident_costs (columnas protegidas en la base)
+  const costs = hasPermission(ctx, 'incidencias.costos') ? await fetchIncidentCosts(supabase, { projectId }) : new Map<string, IncidentCost>()
 
   const rows = schedule.data.map((s) => {
     const planned = Number(s.planned_progress)
@@ -213,8 +217,8 @@ export const getProjectDetail = cache(async (projectId: string): Promise<Project
       priority: i.priority,
       status: i.status,
       title: i.title,
-      estimatedCost: Number(i.estimated_cost),
-      actualCost: i.actual_cost === null ? null : Number(i.actual_cost),
+      estimatedCost: costs.get(i.id)?.estimated ?? null,
+      actualCost: costs.get(i.id)?.actual ?? null,
     })),
   }
 })

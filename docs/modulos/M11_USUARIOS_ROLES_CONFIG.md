@@ -13,6 +13,7 @@ Recuperar la administración del equipo (altas, roles, desactivación), los role
 - Desactivar a alguien con incidencias asignadas abiertas pide confirmar y las deja sin asignar.
 - **Roles del sistema** (Gerente, Residente, Cabo): no se borran ni cambian de clave; sus capacidades sí se pueden ajustar, excepto que Gerente siempre conserva `roles.gestionar` y `equipo.gestionar`.
 - **Roles personalizados:** clave `^[a-z][a-z0-9_]{2,29}$`, nombre visible, capacidades del catálogo. Solo se borran si nadie los usa.
+- **Costos (decisión de la Fase 15):** ver y editar costos es la capacidad `incidencias.costos`, separada de `incidencias.gestionar`, para poder tener roles como "Supervisor" que gestionan incidencias sin costos. La edición la valida la base (trigger); la lectura se oculta en la interfaz (la RLS no restringe columnas).
 - **Catálogo de capacidades** (fuente única en `lib/auth/capabilities.ts`), agrupadas para la UI: Obras, Incidencias, Avance, Datos e IA, Administración.
 - **Organización:** solo el nombre (sin logo, sin facturación).
 - **Perfil:** nombre completo, teléfono y cambio de contraseña (con la actual).

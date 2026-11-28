@@ -1,6 +1,7 @@
 "use client"
 
-import { ChevronsUpDown, LogOut } from "lucide-react"
+import Link from "next/link"
+import { ChevronsUpDown, LogOut, UserRound } from "lucide-react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -69,6 +70,12 @@ export function NavUser({ user }: { user: { name: string; role: string } }) {
               <span className="font-semibold">{user.name}</span>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard/perfil" className="flex w-full items-center text-sm">
+                <UserRound className="mr-2 h-4 w-4" aria-hidden="true" />
+                Mi perfil
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <form action={signout} className="w-full">
                 <button

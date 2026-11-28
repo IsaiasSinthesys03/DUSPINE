@@ -74,7 +74,7 @@ export function IncidentsTable({ incidents, showCosts = true }: { incidents: Pro
                     {i.title}
                   </Link>
                 </TableCell>
-                {showCosts && <TableCell className="text-right tabular-nums whitespace-nowrap">{money.format(i.estimatedCost)}</TableCell>}
+                {showCosts && <TableCell className="text-right tabular-nums whitespace-nowrap">{i.estimatedCost === null ? '—' : money.format(i.estimatedCost)}</TableCell>}
               </TableRow>
             ))}
           </TableBody>

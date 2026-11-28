@@ -22,6 +22,9 @@ Archivos de migración (en orden):
 | `supabase/migrations/20261124000100_operacion_rls.sql` | §3: RLS de tablas y de Storage, bucket `evidencias` |
 | `supabase/migrations/20261124000200_operacion_realtime.sql` | §4: publicación de Realtime |
 | `supabase/migrations/20261124000400_guardias_backend.sql` | Ajuste de la Fase 10: `is_trusted_backend()` (§2.0) y las guardias de permiso lo respetan |
+| `supabase/migrations/20261124001000_costos_privados.sql` | Fase 15: privilegios por columna en `incidents` y función `incident_costs` (§3.1) |
+| `supabase/migrations/20261124000800_capacidad_costos.sql` | Fase 15: capacidad `incidencias.costos` separada de `incidencias.gestionar` (trigger de costos al editar y al registrar) |
+| `supabase/migrations/20261124000900_borrado_de_usuarios.sql` | Fase 15: `ai_usage_logs.user_id`, `incidents.created_by`, `documents.uploaded_by` e `import_batches.created_by` con `ON DELETE SET NULL` (borrar una cuenta de prueba no falla) |
 | `supabase/migrations/20261124000700_programa_restaurable.sql` | Ajuste de la Fase 14: el backend de confianza puede regresar una semana capturada a su valor del CSV (los usuarios no) |
 | `supabase/migrations/20261124000500_revocar_funciones_internas.sql` | Ajuste de seguridad de la Fase 10: revoca EXECUTE de funciones internas (§2.0) |
 | `supabase/migrations/20261124000300_capture_progress_id.sql` | Ajuste de la Fase 10: `capture_progress` recibe el id de la captura (`p_capture`) para que las fotos se suban antes a su carpeta |
@@ -703,6 +706,24 @@ create policy evid_delete on storage.objects for delete using (
 );
 ```
 
+### 3.1 Costos: privilegios por columna (`20261124001000_costos_privados.sql`)
+
+La RLS filtra filas, no columnas. Para que la base también bloquee la **lectura** de costos:
+
+```sql
+revoke select on public.incidents from anon, authenticated;
+grant select (id, organization_id, project_id, folio, occurred_on, category, priority, status, title, description,
+  created_by, created_at, source, location_note, assigned_to, assigned_at, closed_at, closed_by, status_reason, updated_at)
+  on public.incidents to authenticated;            -- todas menos estimated_cost y actual_cost
+-- incident_costs(p_incident_ids uuid[], p_project uuid): SECURITY DEFINER, search_path fijo, exige
+-- has_capability('incidencias.costos'), organization_id = current_org_id() y can_see_project_incidents.
+-- EXECUTE: authenticated (revocado a public y anon).
+```
+
+- Un `select` de `estimated_cost`/`actual_cost` falla para todos los usuarios; las consultas del panel nunca piden `*` en `incidents` (los conteos usan `select('id', { head: true })`).
+- Solo `incidents` tiene columnas de costo; los totales de obra se calculan en el servidor con la función.
+- Pruebas: `tests/db/roles.test.ts` (cabo y Supervisor fallan con select directo y con la función; residente y gerente leen con la función; anon no la ejecuta; no devuelve otra organización).
+
 ## 4. Tiempo real – `20261124000200_operacion_realtime.sql`
 
 ```sql
@@ -723,7 +744,8 @@ alter table public.incidents replica identity full;
 | `obras.ver` *(existente)* | Tablero, obras, incidencias, galería | ✔ | ✔ | ✔ |
 | `obras.editar` | Crear y editar obras | ✔ | | |
 | `incidencias.registrar` | Registrar incidencias desde el panel y subir fotos del problema | ✔ | ✔ | ✔ |
-| `incidencias.gestionar` | Asignar, cambiar estado, costos, editar cualquier incidencia | ✔ | ✔ | |
+| `incidencias.gestionar` | Asignar, cambiar estado, editar cualquier incidencia | ✔ | ✔ | |
+| `incidencias.costos` *(Fase 15)* | Ver y editar costo estimado y real (la edición la valida `guard_incident_update`) | ✔ | ✔ | |
 | `incidencias.comentar` | Comentar en incidencias | ✔ | ✔ | ✔ |
 | `avance.capturar` | Capturar avance semanal con fotos | ✔ | ✔ | |
 | `equipo.gestionar` | Alta, rol, desactivar usuarios; equipo por obra | ✔ | | |

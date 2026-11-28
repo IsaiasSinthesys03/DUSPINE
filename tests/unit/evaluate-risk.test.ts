@@ -71,15 +71,20 @@ describe('evaluateRisk – tabla de §6', () => {
     expect(r.C.weeksOverThreshold).toBe(0)
   })
 
-  it('1000 filas: se ejecuta en < 5 ms', () => {
+  // Mediana de 5 corridas tras calentar; límite de 50 ms para que sobreviva al CPU ocupado (build en
+  // paralelo). Sigue muy por debajo de la meta de 200 ms; en una máquina libre mide < 1 ms.
+  it('1000 filas: mediana de 5 corridas < 50 ms', () => {
     const ids = Array.from({ length: 20 }, (_, i) => `P${i}`)
     const rows: ScheduleRow[] = []
     for (const id of ids) for (let w = 1; w <= 50; w++) rows.push({ projectId: id, week: w, planned: w * 2, actual: w * 2 - (w % 7) })
     expect(rows).toHaveLength(1000)
-    evaluateRisk(ids, rows, 10) // calentamiento
-    const t0 = performance.now()
-    evaluateRisk(ids, rows, 10)
-    expect(performance.now() - t0).toBeLessThan(5)
+    for (let i = 0; i < 3; i++) evaluateRisk(ids, rows, 10) // calentamiento
+    const times = Array.from({ length: 5 }, () => {
+      const t0 = performance.now()
+      evaluateRisk(ids, rows, 10)
+      return performance.now() - t0
+    }).sort((a, b) => a - b)
+    expect(times[2]).toBeLessThan(50)
   })
 })
 

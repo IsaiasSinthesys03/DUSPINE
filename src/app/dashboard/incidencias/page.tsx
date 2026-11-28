@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { hasPermission, requirePagePermission } from "@/lib/auth/permissions"
 import { INCIDENT_PRIORITY_LABELS, INCIDENT_STATUS_LABELS, INCIDENT_TYPE_LABELS } from "@/lib/enum-labels"
 import { filtersToQuery, PAGE_SIZE, parseIncidentFilters } from "@/features/incidencias/filters"
-import { canManage, listIncidents, registrableProjects } from "@/features/incidencias/queries"
+import { listIncidents, registrableProjects } from "@/features/incidencias/queries"
 import { CATEGORIES, PRIORITIES } from "@/features/incidencias/schemas"
 import { INCIDENT_STATUSES } from "@/features/incidencias/transitions"
 import { IncidentsList } from "@/features/incidencias/components/incidents-list"
@@ -27,7 +27,6 @@ export default async function IncidenciasPage({
   const { ctx } = access
 
   const f = parseIncidentFilters(await searchParams)
-  const manage = canManage(ctx)
   const canRegister = hasPermission(ctx, "incidencias.registrar")
   const [{ rows, total, totals, mias }, projects] = await Promise.all([
     listIncidents(f),
@@ -143,7 +142,7 @@ export default async function IncidenciasPage({
         </Button>
       </form>
 
-      <IncidentsList rows={rows} showCosts={manage} />
+      <IncidentsList rows={rows} showCosts={totals !== null} />
 
       {pages > 1 && (
         <nav className="flex items-center justify-between text-sm" aria-label="Páginas">

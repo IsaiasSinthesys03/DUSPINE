@@ -14,7 +14,7 @@ export default async function NuevaIncidenciaPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Registrar incidencia" subtitle="Los campos con * son obligatorios" />
-      <IncidentForm mode="crear" projects={projects} showCost={hasPermission(access.ctx, "incidencias.gestionar")} orgId={access.ctx.organizationId} />
+      <IncidentForm mode="crear" projects={projects} showCost={hasPermission(access.ctx, "incidencias.costos")} orgId={access.ctx.organizationId} />
     </div>
   )
 }

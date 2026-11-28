@@ -117,4 +117,4 @@ Columnas: Estado · Obra · Semana de corte · Avance planeado · Avance real ·
 | Obra sin filas | sin_programa |
 | Adelanto (real > planeado) | en_plan, desviación negativa |
 | `weeksOverThreshold` de B | 6 |
-| 1000 filas | se ejecuta en < 5 ms |
+| 1000 filas | mediana de 5 corridas, tras 3 de calentamiento, < 50 ms (antes "< 5 ms" con una sola medición: podía fallar con el CPU ocupado por `npm run build` en paralelo; 50 ms sigue muy por debajo de la meta de 200 ms) |

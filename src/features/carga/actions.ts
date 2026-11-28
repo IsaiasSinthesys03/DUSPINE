@@ -258,7 +258,6 @@ async function saveIncidents(
     existing
   )
   const records = withFolio.map((r) => ({
-    organization_id: ctx.organizationId,
     project_id: r.projectId,
     folio: r.folio,
     occurred_on: r.occurredOn,
@@ -268,13 +267,12 @@ async function saveIncidents(
     title: r.title,
     description: r.description,
     estimated_cost: r.estimatedCost,
-    source: 'csv' as const,
-    created_by: ctx.userId,
   }))
+  // El upsert va por la función import_incidents_csv: con los costos protegidos por columna
+  // (migración 001000) un INSERT ... ON CONFLICT DO UPDATE directo no tiene permiso (migración 001100)
+  void ctx
   for (let i = 0; i < records.length; i += UPSERT_BATCH_SIZE) {
-    const { error: upsertError } = await supabase
-      .from('incidents')
-      .upsert(records.slice(i, i + UPSERT_BATCH_SIZE), { onConflict: 'project_id,occurred_on,title' })
+    const { error: upsertError } = await supabase.rpc('import_incidents_csv', { p_rows: records.slice(i, i + UPSERT_BATCH_SIZE) })
     if (upsertError) return dbErrorMessage(upsertError, 'No se pudieron guardar las incidencias')
   }
   return null
@@ -414,7 +412,7 @@ export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
   const count = async (table: 'project_schedule' | 'documents') => {
     const { count: n } = await supabase
       .from(table)
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('organization_id', org)
     return n ?? 0
   }
@@ -422,7 +420,7 @@ export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
   const countCsvIncidents = async () => {
     const { count: n } = await supabase
       .from('incidents')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('organization_id', org)
       .eq('source', 'csv')
     return n ?? 0
@@ -430,7 +428,7 @@ export async function getHitoUnoSummary(): Promise<HitoUnoSummary> {
   const countReady = async () => {
     const { count: n } = await supabase
       .from('documents')
-      .select('*', { count: 'exact', head: true })
+      .select('id', { count: 'exact', head: true })
       .eq('organization_id', org)
       .eq('status', 'listo')
     return n ?? 0

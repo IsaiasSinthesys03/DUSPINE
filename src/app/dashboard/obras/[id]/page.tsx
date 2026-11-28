@@ -51,12 +51,16 @@ export default async function ObraPage({
   if (!detail) notFound()
   const { project, schedule, risk, threshold, incidents } = detail
   const [team, gallery] = await Promise.all([getProjectTeam(project.id), getProgressGallery(project.id)])
-  const costs = projectCostSummary(project.contingencyBudget, incidents)
+  // Solo se calcula con costos (los trae la función incident_costs si el usuario tiene incidencias.costos)
+  const costs = projectCostSummary(
+    project.contingencyBudget,
+    incidents.map((i) => ({ status: i.status, estimatedCost: i.estimatedCost ?? 0, actualCost: i.actualCost }))
+  )
   const requested = (await searchParams).pestana
   const tab: Tab = TABS.includes(requested as Tab) ? (requested as Tab) : "resumen"
   const canEdit = hasPermission(access.ctx, "obras.editar")
   // Los costos solo los ve quien gestiona incidencias (M8 RF-M8-12)
-  const canSeeCosts = hasPermission(access.ctx, "incidencias.gestionar")
+  const canSeeCosts = hasPermission(access.ctx, "incidencias.costos")
 
   return (
     <div className="flex flex-col gap-4">

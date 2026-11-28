@@ -14,6 +14,9 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.ts', 'src/**/*.test.ts'],
     environment: 'node',
+    // Límite por prueba más amplio que el de Vitest (5 s): con el CPU ocupado (p. ej. npm run build en
+    // paralelo) las pruebas que importan módulos dinámicamente pueden tardar más sin estar mal
+    testTimeout: 20_000,
     coverage: {
       provider: 'v8',
       include: ['src/features/**', 'src/lib/**'],

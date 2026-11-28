@@ -18,11 +18,11 @@ const PASSWORD = 'Duspine2026!'
 const roles = [
   { id: '00000000-0000-0000-0000-0000000000a1', organization_id: ORG_ID, key: 'gerente', display_name: 'Gerente', is_system: true,
     capabilities: ['obras.ver', 'obras.editar', 'datos.cargar', 'datos.eliminar', 'documentos.procesar', 'asistente.usar', 'metricas.ver',
-      'incidencias.registrar', 'incidencias.gestionar', 'incidencias.comentar', 'avance.capturar',
+      'incidencias.registrar', 'incidencias.gestionar', 'incidencias.costos', 'incidencias.comentar', 'avance.capturar',
       'equipo.gestionar', 'roles.gestionar', 'config.editar'] },
   { id: '00000000-0000-0000-0000-0000000000a2', organization_id: ORG_ID, key: 'residente', display_name: 'Residente', is_system: true,
     capabilities: ['obras.ver', 'datos.cargar', 'documentos.procesar', 'asistente.usar', 'metricas.ver',
-      'incidencias.registrar', 'incidencias.gestionar', 'incidencias.comentar', 'avance.capturar'] },
+      'incidencias.registrar', 'incidencias.gestionar', 'incidencias.costos', 'incidencias.comentar', 'avance.capturar'] },
   { id: '00000000-0000-0000-0000-0000000000a3', organization_id: ORG_ID, key: 'cabo', display_name: 'Cabo', is_system: true,
     capabilities: ['obras.ver', 'asistente.usar', 'incidencias.registrar', 'incidencias.comentar'] },
 ]

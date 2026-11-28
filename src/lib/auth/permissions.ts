@@ -1,20 +1,21 @@
 import 'server-only'
 import { cache, type ReactElement } from 'react'
 import { createElement } from 'react'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { NoPermission } from '@/components/layout/no-permission'
 import { NoConnection } from '@/components/layout/no-connection'
 import { isNetworkError } from '@/lib/network-errors'
 import {
   DbConnectionError,
+  MustChangePasswordError,
   PermissionError,
   hasPermission,
   type Capability,
-  type RoleKey,
   type UserContext,
 } from '@/lib/auth/capabilities'
 
-export { DbConnectionError, PermissionError, hasPermission }
+export { DbConnectionError, MustChangePasswordError, PermissionError, hasPermission }
 export type { Capability, UserContext }
 
 /**
@@ -35,7 +36,7 @@ export const getCurrentUserContext = cache(async (): Promise<UserContext | null>
   const { data, error } = await supabase
     .from('users')
     .select(
-      'organization_id, full_name, email, is_active, role:roles(key, display_name, capabilities), organization:organizations(name)'
+      'organization_id, full_name, email, is_active, must_change_password, role:roles(key, display_name, capabilities), organization:organizations(name)'
     )
     .eq('id', user.id)
     .maybeSingle()
@@ -49,14 +50,20 @@ export const getCurrentUserContext = cache(async (): Promise<UserContext | null>
     organizationName: data.organization?.name ?? '',
     fullName: data.full_name,
     email: data.email,
-    role: { key: data.role.key as RoleKey, displayName: data.role.display_name },
+    role: { key: data.role.key, displayName: data.role.display_name },
     capabilities: data.role.capabilities ?? [],
+    mustChangePassword: data.must_change_password,
   }
 })
 
-/** Para Server Actions: devuelve el contexto o lanza PermissionError. */
+/**
+ * Para Server Actions: devuelve el contexto o lanza PermissionError.
+ * Con contraseña temporal sin cambiar, toda acción se niega (excepto cambiar la contraseña, que no
+ * usa esta función).
+ */
 export async function requirePermission(cap: Capability): Promise<UserContext> {
   const ctx = await getCurrentUserContext()
+  if (ctx?.mustChangePassword) throw new MustChangePasswordError()
   if (!ctx || !hasPermission(ctx, cap)) throw new PermissionError(cap)
   return ctx
 }
@@ -67,6 +74,7 @@ export type PagePermissionResult =
 
 /**
  * Para páginas: si falta el permiso devuelve <NoPermission /> para renderizarlo.
+ * Con contraseña temporal sin cambiar, redirige a "Mi perfil" para cambiarla (M11 §2).
  * Uso: const r = await requirePagePermission('datos.cargar'); if (!r.ok) return r.element
  */
 export async function requirePagePermission(cap: Capability): Promise<PagePermissionResult> {
@@ -77,6 +85,7 @@ export async function requirePagePermission(cap: Capability): Promise<PagePermis
     if (err instanceof DbConnectionError) return { ok: false, element: createElement(NoConnection) }
     throw err
   }
+  if (ctx?.mustChangePassword) redirect('/dashboard/perfil?cambiar=1')
   if (!ctx || !hasPermission(ctx, cap)) {
     return { ok: false, element: createElement(NoPermission) }
   }

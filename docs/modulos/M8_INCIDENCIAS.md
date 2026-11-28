@@ -64,6 +64,12 @@ La misma tabla está en la función SQL `incident_transition_allowed` y en el tr
 - Por eso el tablero de un cabo cuenta solo las incidencias de sus obras. En el seed el cabo es miembro de A, B y C, así que ve las mismas cifras que el gerente.
 - Abrir por URL una incidencia de otra obra muestra "No encontramos esa incidencia o no tienes acceso a ella" (no se distingue entre no existir y no tener acceso).
 
+### 3.5 Costos protegidos en la base (decisión de la Fase 15)
+- Ver y editar costos es la capacidad `incidencias.costos` (separada de `incidencias.gestionar`).
+- **Lectura:** las columnas `estimated_cost` y `actual_cost` de `incidents` no tienen privilegio `SELECT` para `authenticated` ni `anon`: un `select` directo de ellas falla con *permission denied* para **cualquier** usuario, incluidos Gerente y Residente. Los costos se leen solo con la función `incident_costs(p_incident_ids, p_project)` (`SECURITY DEFINER`, `search_path` fijo), que exige `incidencias.costos`, la organización del usuario y que pueda ver la incidencia; sin la capacidad responde *No tienes permiso para ver costos*.
+- **Escritura:** `guard_incident_update` (cambiar costos) y `guard_incident_insert_costs` (fijar costo al registrar) exigen `incidencias.costos` (o `datos.cargar` para el CSV).
+- La lista, los totales, el detalle de incidencia y el detalle de obra (tarjetas de costos) leen los costos con esa función. Realtime no envía las columnas de costo (privilegio por columna).
+
 ## 4. Interfaz
 
 ### 4.1 Lista (`/dashboard/incidencias`)

@@ -1086,6 +1086,17 @@ export type Database = {
       }
       current_org_id: { Args: never; Returns: string }
       has_capability: { Args: { cap: string }; Returns: boolean }
+      import_incidents_csv: { Args: { p_rows: Json }; Returns: number }
+      incident_costs: {
+        Args: { p_incident_ids?: string[]; p_project?: string }
+        Returns: {
+          actual_cost: number
+          estimated_cost: number
+          incident_id: string
+          project_id: string
+          status: string
+        }[]
+      }
       incident_transition_allowed: {
         Args: { p_from: string; p_to: string }
         Returns: boolean
