@@ -7,7 +7,7 @@
 | Unitarias | Vitest | `evaluateRisk`, `parseScheduleCsv`, `parseIncidentsCsv`, `chunkPages`, `normalize`/`findFallback`, `buildUserPrompt`, `hasPermission`, `timed` | `npm run test` |
 | Cobertura | `@vitest/coverage-v8` | ≥ 90% de líneas en `features/riesgo`, `features/carga/parse-csv.ts`, `features/documentos/chunk-text.ts`, `features/asistente/fallback.ts` | `npm run test -- --coverage` |
 | Base de datos | SQL + script | RLS por organización y permisos | `npm run test:db` (script que crea una 2.ª organización y verifica 0 filas) |
-| Extremo a extremo | Playwright | Flujo completo de la demo | `npm run test:e2e` |
+| Extremo a extremo | Playwright | Flujo completo de la demo, contra `npm run build && npm run start` | `npm run test:e2e` |
 | Calidad | ESLint, TypeScript, build | Sin errores | `npm run lint && npx tsc --noEmit && npm run build` |
 | Marca | `check:name` | 0 apariciones del nombre anterior | `npm run check:name` |
 
@@ -32,6 +32,7 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 
 ## 3. Lista de verificación previa a la demostración (día anterior)
 
+- [ ] La demo corre en **modo producción**: `npm run build` y `npm start` (no `npm run dev`, que compila rutas y recarga pestañas a mitad de la demo).
 - [ ] Laptop conectada a corriente; modo de energía "Alto rendimiento".
 - [ ] Internet estable (la base está en Supabase en la nube) y un hotspot de respaldo.
 - [ ] El proyecto de Supabase está activo (el plan gratuito lo pausa tras 7 días sin uso).
@@ -58,17 +59,19 @@ Precondición: base migrada y con semilla (`npm run db:migrate && npm run db:see
 
 Si el modelo tarda demasiado: dejar que use el respaldo y explicar que es el mecanismo previsto en el plan.
 
+**Tiempos de `demo.spec.ts` en modo producción (2026-11-28):** regla 0.08 ms; búsqueda de las 5 preguntas 86.75, 22.59, 21.06, 15.02 y 4.42 ms (promedio 29.97; mediana 21.06; máximo 86.75); procesamiento de 25 documentos 156 s; respuestas del modelo 12.7–18.6 s. La primera búsqueda tras procesar documentos es la más lenta (ver `CHECKLIST_DEMO.md` §4.1).
+
 ### 4.1 Cambiar al modelo alterno (qwen3:4b-instruct-2507)
 
 `qwen3:4b-instruct-2507-q4_K_M` queda instalado como alterno: redacta mejor, pero tarda 2–3 veces más en CPU (35–37 s frente a 14–15 s en la comparación de la Fase 7). Úsalo solo si `qwen3:1.7b` da respuestas incorrectas o falla.
 
 1. Verifica que esté instalado: `ollama list` debe mostrar `qwen3:4b-instruct-2507-q4_K_M`. Si no aparece: `ollama pull qwen3:4b-instruct-2507-q4_K_M`.
 2. En `.env.local` cambia `OLLAMA_CHAT_MODEL=qwen3:1.7b` por `OLLAMA_CHAT_MODEL=qwen3:4b-instruct-2507-q4_K_M`.
-3. Reinicia `npm run dev` (las variables se leen al arrancar).
+3. Reinicia `npm start` (las variables del servidor se leen al arrancar; no hace falta recompilar).
 4. Calienta el modelo con una pregunta y espera a que responda (la primera carga tarda más).
 5. No hay que tocar el código: `thinkParamFor` no envía `think` a las variantes instruct, y `num_predict`, `keep_alive` y el prompt son los mismos.
 
-Para volver, restaura `OLLAMA_CHAT_MODEL=qwen3:1.7b` y reinicia `npm run dev`. No uses la etiqueta `qwen3:4b` sola: es la variante *thinking*, que siempre razona y tarda más de 90 s.
+Para volver, restaura `OLLAMA_CHAT_MODEL=qwen3:1.7b` y reinicia `npm start`. No uses la etiqueta `qwen3:4b` sola: es la variante *thinking*, que siempre razona y tarda más de 90 s.
 
 ## 5. Evidencias para el reporte
 - Captura del resumen del Hito 1 con "✔ Cumple".

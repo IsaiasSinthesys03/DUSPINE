@@ -12,7 +12,7 @@ Lista corta para la presentación. El guion completo está en [`06_PRUEBAS_Y_HIT
 ## 2. Qué abrir, en este orden
 
 1. **Terminal 1:** `ollama list` → deben aparecer `qwen3:1.7b` y `qwen3-embedding:0.6b`. Si Ollama no responde: `ollama serve`.
-2. **Terminal 2:** `npm run dev` en `duspine_web/` → esperar "Ready".
+2. **Terminal 2:** en `duspine_web/`, `npm run build` (si hubo cambios desde la última compilación) y después `npm start` → esperar "Ready". La demo se presenta en modo producción, **no** con `npm run dev`.
 3. **Navegador** (pantalla completa, zoom 110%): `http://localhost:3000/login`. La insignia del encabezado debe decir "IA local activa".
 4. **Explorador de archivos** abierto en `data/demo/` (los 2 CSV y la carpeta `documentos/`).
 
@@ -34,6 +34,12 @@ ollama ps            # debe listar qwen3:1.7b
 ```
 
 Si ya hay documentos procesados, basta con una pregunta cualquiera en el Asistente. Después del calentamiento, **reinicia los datos** (paso 3) para que las métricas empiecen limpias.
+
+### 4.1 La primera búsqueda después de procesar documentos
+
+Los fragmentos recién creados hacen más lenta la primera búsqueda: en la prueba en producción del 2026-11-28 la primera tardó 86.75 ms y las siguientes 22.6, 21.1, 15.0 y 4.4 ms. En caliente, 20 búsquedas seguidas dan una mediana de 2.3 ms. Sigue por debajo de 200 ms, pero en dos corridas con el servidor saturado se vieron 325 ms y 1842 ms.
+
+Calentamiento: después de "Procesar documentos pendientes" y antes de la pregunta de la obra B, haz una pregunta corta en el Asistente (por ejemplo "¿Cómo va la obra A?"). Cuenta en Métricas como una búsqueda más; es una medición real, no hay que borrarla.
 
 ## 5. Si algo falla
 

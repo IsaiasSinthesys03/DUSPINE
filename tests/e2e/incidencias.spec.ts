@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 
@@ -56,8 +56,16 @@ async function login(page: Page, email: string) {
   await expect(page).toHaveURL(/\/dashboard$/)
 }
 
+// Cada contexto abierto se cierra al terminar la prueba: las páginas que quedan abiertas siguen
+// suscritas a Realtime y refrescándose, y cargan de más al servidor de desarrollo.
+const opened: BrowserContext[] = []
+test.afterEach(async () => {
+  for (const c of opened.splice(0)) await c.close()
+})
+
 async function as(browser: Browser, email: string, mobile = false) {
   const ctx = await browser.newContext(mobile ? { viewport: { width: 375, height: 812 } } : {})
+  opened.push(ctx)
   const page = await ctx.newPage()
   await login(page, email)
   return page

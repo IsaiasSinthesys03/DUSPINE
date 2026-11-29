@@ -1,5 +1,16 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
+
+// Los contextos que abre cada prueba se cierran al terminar (ver incidencias.spec.ts)
+const opened: BrowserContext[] = []
+const track = async (browser: Browser) => {
+  const c = await browser.newContext()
+  opened.push(c)
+  return c
+}
+test.afterEach(async () => {
+  for (const c of opened.splice(0)) await c.close()
+})
 
 // M11 – Usuarios, roles y configuración (docs/modulos/M11_USUARIOS_ROLES_CONFIG.md §5).
 // Usuario temporal e2e+<marca>@duspine.test y rol "supervisor_e2e". Al terminar se borran y se
@@ -44,7 +55,7 @@ async function login(page: Page, email: string, password = 'Duspine2026!') {
   await page.getByRole('button', { name: 'Iniciar sesión' }).click()
 }
 async function as(browser: Browser, email: string, password?: string) {
-  const page = await (await browser.newContext()).newPage()
+  const page = await (await track(browser)).newPage()
   await login(page, email, password)
   await page.waitForURL(/\/dashboard/) // el inicio de sesión terminó antes de navegar
   return page
@@ -104,7 +115,7 @@ test('el primer inicio de sesión obliga a cambiar la contraseña temporal', asy
   expect(await menu(nuevo)).toEqual(['Tablero', 'Obras', 'Incidencias', 'Asistente IA'])
 
   // La temporal ya no sirve; la nueva sí
-  const otra = await (await browser.newContext()).newPage()
+  const otra = await (await track(browser)).newPage()
   await login(otra, EMAIL, tempPassword)
   await expect(otra.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos' })).toBeVisible()
 })
@@ -168,7 +179,7 @@ test('desactivar: el usuario ya no puede iniciar sesión; reactivar lo permite',
   await ger.getByRole('dialog').getByRole('button', { name: 'Desactivar' }).click()
   await expect(ger.getByText('Usuario de prueba E2E desactivado')).toBeVisible()
 
-  const p = await (await browser.newContext()).newPage()
+  const p = await (await track(browser)).newPage()
   await login(p, EMAIL, NEW_PASSWORD)
   await expect(p.getByRole('alert').filter({ hasText: 'Tu cuenta no está activa' })).toBeVisible()
   await expect(p).toHaveURL(/\/login/)

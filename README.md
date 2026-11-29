@@ -78,9 +78,14 @@ La especificación completa está en [`docs/`](docs/README.md). La lista para el
 
 ## 3. Arranque
 
+La demo se presenta en **modo producción** (sin recompilaciones ni recargas en caliente):
+
 ```bash
-npm run dev            # http://localhost:3000
+npm run build          # una vez, después de cada cambio de código
+npm start              # http://localhost:3000
 ```
+
+Para desarrollar: `npm run dev` (compila cada ruta en su primera visita y recarga las pestañas abiertas).
 
 | Correo | Rol | Ve |
 |---|---|---|
@@ -112,8 +117,9 @@ Si el modelo tarda más de 90 s, el asistente muestra la respuesta de respaldo (
 ## 5. Comandos
 
 ```bash
-npm run dev            # panel en http://localhost:3000
 npm run build          # compilación de producción
+npm start              # panel en modo producción en http://localhost:3000 (así se presenta la demo)
+npm run dev            # panel en modo desarrollo
 npm run lint           # ESLint
 npx tsc --noEmit       # tipos
 npm run test           # Vitest (agrega -- --coverage para cobertura)
@@ -127,6 +133,7 @@ npm run gen-types      # regenera src/types/supabase.ts
 ```
 
 Notas de `test:e2e`:
+- **Corre contra producción**: Playwright ejecuta `npm run build && npm run start` (o reutiliza el servidor que ya esté en el puerto 3000). Con `E2E_SERVER=dev` usa `npm run dev`; `calentar.spec.ts` compila antes todas las rutas para ese caso.
 - **Reinicia la base**: `carga.spec.ts`, `documentos.spec.ts` y `demo.spec.ts` usan "Reiniciar datos de demostración". Al final queda la demo completa (36/36, 50/50, 25 listos) y `ai_usage_logs` solo con los registros de `demo.spec.ts`.
 - Las preguntas con el modelo de `asistente.spec.ts` corren solo con `OLLAMA_E2E=1`; la prueba del respaldo, con `FALLBACK_E2E=1` y un `OLLAMA_CHAT_MODEL` inexistente.
 - Un archivo suelto sin dependencias: `npx playwright test tests/e2e/tablero.spec.ts --no-deps`.

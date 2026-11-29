@@ -20,16 +20,20 @@ export default defineConfig({
   // esos datos; "demo" corre al final, reinicia y deja la demo completa con ai_usage_logs de su corrida.
   // Para correr un archivo suelto sin sus dependencias: `npx playwright test archivo.spec.ts --no-deps`.
   projects: [
-    { name: 'datos', testMatch: /(carga|documentos)\.spec\.ts$/ },
+    // Compila todas las rutas antes de empezar (ver tests/e2e/calentar.spec.ts)
+    { name: 'calentar', testMatch: /calentar\.spec\.ts$/ },
+    { name: 'datos', testMatch: /(carga|documentos)\.spec\.ts$/, dependencies: ['calentar'] },
     { name: 'lectura', testMatch: /(acceso|tablero|asistente|metricas|red)\.spec\.ts$/, dependencies: ['datos'] },
     // Operación (Fases 11–16): usan datos temporales que borran al terminar
-    { name: 'operacion', testMatch: /(obras|incidencias|fotos|avance|usuarios)\.spec\.ts$/, dependencies: ['lectura'] },
+    { name: 'operacion', testMatch: /(obras|incidencias|fotos|avance|usuarios|tiempo-real)\.spec\.ts$/, dependencies: ['lectura'] },
     { name: 'demo', testMatch: /demo\.spec\.ts$/, dependencies: ['operacion'] },
   ],
+  // Por omisión, modo producción (como se presenta la demo): compila y arranca `npm start`.
+  // E2E_SERVER=dev usa `npm run dev`. Si ya hay un servidor en :3000, se reutiliza tal cual.
   webServer: {
-    command: 'npm run dev',
+    command: process.env.E2E_SERVER === 'dev' ? 'npm run dev' : 'npm run build && npm run start',
     url: 'http://localhost:3000/login',
     reuseExistingServer: true,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 })

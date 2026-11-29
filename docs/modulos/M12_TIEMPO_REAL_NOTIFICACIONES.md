@@ -43,24 +43,27 @@ Encabezado: … [🔔 3]  ● En vivo   [IA local activa]  Mariana López ▾
 ## 4. Funciones
 ```ts
 // lib/realtime/use-realtime-refresh.ts (cliente)
-export function useRealtimeRefresh(subs: { table: string; event?: '*' | 'INSERT' | 'UPDATE'; filter?: string }[], opts?: { debounceMs?: number }): { live: boolean }
+export function useRealtimeRefresh(subs: { table: string; event?: '*' | 'INSERT' | 'UPDATE' | 'DELETE'; filter?: string }[], opts?: { debounceMs?: number; onEvent?: () => void }): { live: boolean }
 
+// lib/realtime/realtime-refresh.tsx (cliente): <RealtimeRefresh subs debounceMs /> para páginas de servidor
 // lib/realtime/debounce.ts (pura)
 export function createBatcher(ms: number, flush: (n: number) => void): { push(): void; cancel(): void }
 
-// features/notificaciones/queries.ts
-export async function listNotifications(limit = 50): Promise<NotificationRow[]>
-export async function unreadCount(): Promise<number>
-
-// features/notificaciones/actions.ts
+// features/notificaciones/actions.ts ('use server'; la RLS limita a las del usuario)
+export async function listNotifications(limit = 50): Promise<{ rows: NotificationRow[]; unread: number }>
 export async function markRead(id: string): Promise<Result>
 export async function markAllRead(): Promise<Result<{ updated: number }>>
+export async function purgeOldNotifications(): Promise<void> // más de 90 días
 
 // features/notificaciones/format.ts (pura)
 export function notificationText(n: NotificationRow): { title: string; body: string; href: string }
+export function relativeTime(iso: string, now?: Date): string
 ```
 - El canal se crea en un `useEffect` y se elimina al desmontar (`supabase.removeChannel`).
-- Limpieza de 90 días: `delete from notifications where created_at < now() - interval '90 days'` al abrir la página de notificaciones (sin cron).
+- Limpieza de 90 días: `delete from notifications where created_at < now() - interval '90 days'` al abrir la página de notificaciones (sin cron). Política `notifications_delete` (migración `20261124001200`): cada usuario borra solo las suyas.
+- Realtime usa el token de la sesión (`realtime.setAuth`): la RLS y los privilegios por columna deciden qué eventos llegan. Los eventos de `incidents` no traen `estimated_cost` ni `actual_cost`.
+- Reconexión: si el canal queda en error, cerrado o sin respuesta, se vuelve a crear a los 3 s; al volver el evento `online` del navegador se resuscribe y refresca. El indicador `data-testid="live-indicator"` está en la campana.
+- Páginas con refresco en vivo: tablero (incidencias y capturas de avance), lista de incidencias, detalle de incidencia (la incidencia y sus comentarios), detalle de obra y notificaciones.
 
 ### Reutilización (ver `03_REFACTORIZACION.md` §7)
 `hooks/use-realtime-incidents.ts` → `lib/realtime/use-realtime-refresh.ts` (genérico, con agrupación y estado `live`).
@@ -68,11 +71,11 @@ export function notificationText(n: NotificationRow): { title: string; body: str
 ## 5. Criterios de aceptación
 - [ ] Con dos navegadores (gerente en el tablero, cabo registrando en celular), el tablero actualiza "Incidencias abiertas" de B en ≤ 3 s sin recargar.
 - [ ] Una captura de avance actualiza el semáforo del tablero abierto en ≤ 3 s.
-- [ ] Al asignar una incidencia al cabo, su campana sube a 1 en ≤ 3 s; al abrirla, baja a 0.
-- [ ] Quien hace el cambio no recibe notificación de su propio cambio.
-- [ ] Un usuario no recibe por Realtime filas de otra organización ni notificaciones de otro usuario.
-- [ ] Al cortar la red, aparece "Sin actualización en vivo"; al volver, "En vivo".
-- [ ] `demo.spec.ts` sigue pasando (las métricas de la regla siguen < 200 ms aunque haya refrescos en vivo).
+- [x] Al asignar una incidencia al cabo, su campana sube en ≤ 3 s (medido: 0.8–1.9 s); al abrirla, baja.
+- [x] Quien hace el cambio no recibe notificación de su propio cambio.
+- [x] Un usuario no recibe por Realtime filas de obras donde no es miembro (probado con la obra temporal Z5) ni costos en los eventos. La notificación de otro usuario queda fuera por el filtro `user_id` y la RLS; no hay prueba con una segunda organización.
+- [x] Al cortar la red, aparece "Sin actualización en vivo"; al volver, "En vivo" sin recargar, y los cambios vuelven a llegar.
+- [x] `demo.spec.ts` sigue pasando (las métricas de la regla siguen < 200 ms aunque haya refrescos en vivo).
 
 ## 6. Pruebas
 | Tipo | Caso |
@@ -81,3 +84,9 @@ export function notificationText(n: NotificationRow): { title: string; body: str
 | Unitaria | `notificationText` para los 3 tipos y estados en español |
 | DB | Destinatarios de `notify_incident` (excluye actor y desactivados); RLS de `notifications` |
 | E2E | Dos contextos de Playwright (gerente y cabo): asignar → campana del cabo = 1; registrar como cabo → tablero del gerente cambia sin recargar |
+| E2E | `tiempo-real.spec.ts`: residente y cabo en dos contextos (incidencia nueva y cambio de estado en ≤ 3 s, sin recargar); destinatarios de asignación, estado y comentario; campana y "Marcar todas como leídas"; RLS de Realtime con la obra Z5; corte y vuelta de red |
+
+### Notas de la Fase 16
+- Los dos primeros criterios (tablero y captura de avance en ≤ 3 s) usan la misma suscripción que la lista y el detalle, que sí se midieron (incidencia nueva 1.1–2.9 s, cambio de estado 10–860 ms), pero no tienen una prueba E2E propia.
+- Las pruebas E2E cierran los contextos que abren: cada página abierta queda suscrita y se refresca con cada cambio, y las que se acumulaban saturaban el servidor de desarrollo (acciones de 11 s).
+- `tests/e2e/calentar.spec.ts` corre antes que todo y compila las rutas del panel: en `npm run dev` la primera visita a una ruta recarga en caliente todas las pestañas abiertas.

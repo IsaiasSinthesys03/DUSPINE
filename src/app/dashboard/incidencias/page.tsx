@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { RealtimeRefresh } from "@/lib/realtime/realtime-refresh"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -36,6 +37,7 @@ export default async function IncidenciasPage({
 
   return (
     <div className="flex flex-col gap-4 pb-20 sm:pb-0">
+      <RealtimeRefresh subs={[{ table: "incidents" }]} />
       <PageHeader
         title="Incidencias"
         subtitle={`${total} ${total === 1 ? "incidencia" : "incidencias"}`}

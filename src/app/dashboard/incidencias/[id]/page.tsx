@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { RealtimeRefresh } from "@/lib/realtime/realtime-refresh"
 import { ArrowLeft, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -58,6 +59,7 @@ export default async function IncidenciaPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex flex-col gap-4">
+      <RealtimeRefresh subs={[{ table: "incidents", event: "UPDATE", filter: `id=eq.${i.id}` }, { table: "incident_comments", event: "INSERT", filter: `incident_id=eq.${i.id}` }]} />
       <Link href="/dashboard/incidencias" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Incidencias
       </Link>

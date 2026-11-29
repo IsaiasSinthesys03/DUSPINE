@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { RealtimeRefresh } from "@/lib/realtime/realtime-refresh"
 import { notFound } from "next/navigation"
 import { Bot, MapPin, Pencil } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -64,6 +65,7 @@ export default async function ObraPage({
 
   return (
     <div className="flex flex-col gap-4">
+      <RealtimeRefresh subs={[{ table: "incidents", filter: `project_id=eq.${project.id}` }, { table: "progress_captures", event: "INSERT", filter: `project_id=eq.${project.id}` }]} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">

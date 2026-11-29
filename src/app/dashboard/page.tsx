@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { RealtimeRefresh } from "@/lib/realtime/realtime-refresh"
 import { AlertTriangle, Building2, LayoutDashboard, OctagonAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -58,6 +59,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <RealtimeRefresh subs={[{ table: "incidents" }, { table: "progress_captures", event: "INSERT" }]} />
       <div className="grid gap-4 md:grid-cols-3">
         <KPICard
           title="Obras en riesgo"

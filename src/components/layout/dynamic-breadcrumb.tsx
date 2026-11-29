@@ -26,6 +26,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   equipo: "Equipo",
   configuracion: "Configuración",
   perfil: "Mi perfil",
+  notificaciones: "Notificaciones",
   editar: "Editar",
 }
 
