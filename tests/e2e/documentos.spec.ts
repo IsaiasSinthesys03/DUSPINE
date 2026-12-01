@@ -1,6 +1,7 @@
 import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { setFiles } from './helpers/files'
 
 // M3 – Procesamiento de documentos (docs/modulos/M3_PROCESAMIENTO_DOCUMENTOS.md §5).
 // Requiere Ollama encendido con qwen3-embedding:0.6b. Corre contra la base en la nube y
@@ -32,7 +33,7 @@ async function reset(page: Page) {
 async function uploadDocs(page: Page, files: string[]) {
   await page.goto('/dashboard/carga')
   const card = page.getByTestId('documents-card')
-  await card.locator('input[type=file]').setInputFiles(files)
+  await setFiles(card.locator('input[type=file]'), files)
   await card.getByRole('button', { name: `Subir ${files.length} documentos` }).click()
   await expect(card.getByTestId('result-documentos')).toContainText(
     `Se subieron ${files.length} de ${files.length} documentos.`,
@@ -101,7 +102,7 @@ test('flujo de la demo: reinicio, 2 CSV, 25 documentos procesados y "✔ Cumple"
     ['incidencias', 'incidencias.csv', 'Se cargaron 50 de 50 filas · 0 errores'],
   ] as const) {
     const card = page.getByTestId(`csv-card-${kind}`)
-    await card.locator('input[type=file]').setInputFiles(join('data', 'demo', file))
+    await setFiles(card.locator('input[type=file]'), join('data', 'demo', file))
     await card.getByRole('button', { name: /^Cargar \d+ filas válidas$/ }).click()
     await expect(card.getByTestId(`result-${kind}`)).toHaveText(msg)
   }

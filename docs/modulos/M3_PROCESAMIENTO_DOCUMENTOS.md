@@ -88,6 +88,14 @@ getDocumentChunks(documentId: string): Promise<ChunkPreview[]>
 - **Reintentos por red:** una falla momentánea de conexión con Supabase u Ollama ("fetch failed") se reintenta hasta 3 veces. Los errores propios del documento (PDF sin texto, dañado, dimensión incorrecta) no se reintentan. Se agregó tras observar un "fetch failed" aislado al borrar fragmentos durante la prueba de la fase 5.
 - **Documentos de demostración:** `npm run demo:docs` los genera desde `scripts/demo-docs-content.mjs` y `npm run demo:verify` comprueba conteo, páginas, 150–400 palabras por página y contenido clave. Los dos archivos inválidos están en `data/demo/documentos_invalidos/` para que `data/demo/documentos/` tenga exactamente 25.
 
+### Búsqueda de calentamiento (2026-12-01)
+
+Cuando `processNextPendingDocument` ya no encuentra pendientes (`done: true`), hace una búsqueda de calentamiento (`features/documentos/warmup.ts`): toma el vector de un fragmento existente y llama a `match_document_chunks_timed` sin filtro de obra, con la sesión del usuario. No se registra en `ai_usage_logs` y nunca hace fallar el procesamiento.
+
+Motivo: la primera búsqueda sobre fragmentos recién creados midió 86, 106 y 501 ms en demos (meta del Hito 2: < 200 ms). Con el calentamiento, la primera pregunta de la demo midió 12, 52 y 24 ms en tres corridas seguidas.
+
+**Pendiente:** en una de esas tres corridas, otra búsqueda de la demo midió 343 ms unos 90 s después de terminar el procesamiento, sin mantenimiento automático de PostgreSQL en curso. La causa no está confirmada (hipótesis: CPU compartida del plan gratuito de Supabase después de la carga del procesamiento). Ver `CHECKLIST_DEMO.md` §4.1.
+
 ## 4. Errores y mensajes
 
 | Caso | Estado | Mensaje |

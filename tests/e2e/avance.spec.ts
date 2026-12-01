@@ -2,6 +2,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
 import { createClient } from '@supabase/supabase-js'
 import { join } from 'node:path'
 import { syntheticJpeg } from './helpers/images'
+import { setFiles } from './helpers/files'
 
 // M10 – Avance semanal con fotos (docs/modulos/M10_AVANCE_SEMANAL.md §6).
 // Captura sobre la obra B, semana 12 (planeado 85 %, real 64 % → desviación 21, en riesgo).
@@ -74,7 +75,7 @@ async function capture(page: Page, actual: string, photos: number) {
   await page.getByLabel('Avance real (%)*').fill(actual)
   for (let i = 0; i < photos; i++) {
     const img = await syntheticJpeg(page, 1200, 900)
-    await page.getByTestId('picker-avance-gallery').setInputFiles({ name: `avance-${i}.jpg`, mimeType: 'image/jpeg', buffer: img })
+    await setFiles(page.getByTestId('picker-avance-gallery'), { name: `avance-${i}.jpg`, mimeType: 'image/jpeg', buffer: img })
   }
 }
 
@@ -106,7 +107,7 @@ test('residente en 375 px: B pasa a verde con una captura; la vista previa coinc
   await expect(res.getByTestId('capture-form')).toContainText('Agrega al menos 1 foto de avance')
 
   const img = await syntheticJpeg(res, 1600, 1200)
-  await res.getByTestId('picker-avance-gallery').setInputFiles({ name: 'estribo.jpg', mimeType: 'image/jpeg', buffer: img })
+  await setFiles(res.getByTestId('picker-avance-gallery'), { name: 'estribo.jpg', mimeType: 'image/jpeg', buffer: img })
   expect(await res.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await res.screenshot({ path: 'test-results/avance-captura-375.png', fullPage: true })
   await res.getByRole('button', { name: 'Guardar avance' }).click()
@@ -122,7 +123,7 @@ test('recargar programa_obra.csv conserva la semana capturada y lo avisa', async
   const ger = await as(browser, 'gerente@duspine.test')
   await ger.goto('/dashboard/carga')
   const card = ger.getByTestId('csv-card-programa')
-  await card.locator('input[type=file]').setInputFiles(join('data', 'demo', 'programa_obra.csv'))
+  await setFiles(card.locator('input[type=file]'), join('data', 'demo', 'programa_obra.csv'))
   await card.getByRole('button', { name: /^Cargar \d+ filas válidas$/ }).click()
   await expect(card.getByTestId('result-programa')).toHaveText(
     'Se cargaron 36 de 36 filas · 0 errores · Se conservó 1 semana capturada en el panel'

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { join } from 'node:path'
+import { setFiles } from './helpers/files'
 
 // Cortes de red durante la demo (carga y asistente): mensaje claro "Sin conexión con la base de
 // datos, reintenta." en lugar de un error genérico o mandar al login. Solo lectura: las llamadas
@@ -28,7 +29,7 @@ test('carga: la vista previa de un CSV sin red muestra el mensaje de conexión',
   await page.goto('/dashboard/carga')
   await cutActions(page, '/dashboard/carga')
   const card = page.getByTestId('csv-card-programa')
-  await card.locator('input[type=file]').setInputFiles(join('data', 'demo', 'programa_obra.csv'))
+  await setFiles(card.locator('input[type=file]'), join('data', 'demo', 'programa_obra.csv'))
   await expect(card).toContainText(NO_DB)
   await expect(page).toHaveURL(/\/dashboard\/carga$/) // no manda al login
 })

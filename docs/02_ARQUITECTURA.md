@@ -160,7 +160,7 @@ duspine_web/
 ### 4.4 Pregunta al asistente (M5)
 1. Server Action `askAssistant({ pregunta, project_id? })`.
 2. `t_embed`: embedding de la pregunta con Ollama.
-3. `t_search`: RPC `match_document_chunks_timed(embedding, k=3, project_id)`; el tiempo de búsqueda es `search_ms` (medido dentro de PostgreSQL, ver §4.5) y el tiempo total de la RPC se registra como `network_roundtrip`.
+3. `t_search`: RPC `match_document_chunks_timed(embedding, k=6, project_id)` (fase 19; antes `k=3`); el tiempo de búsqueda es `search_ms` (medido dentro de PostgreSQL, ver §4.5) y el tiempo total de la RPC se registra como `network_roundtrip`.
 4. Si la mejor similitud < 0.30 → respuesta fija "No encontré información…" (sin modelo).
 5. `t_llm`: `POST /api/chat` a Ollama con el prompt de sistema + fragmentos + pregunta (timeout 90 s, `think: false`, `num_predict: 220`, `keep_alive: 30m`).
 6. Si falla o se agota el tiempo → `fallback.ts` busca la pregunta en el respaldo JSON.
@@ -178,6 +178,8 @@ La base está en Supabase en la nube y la ida y vuelta servidor → Supabase tar
 | Red (`network_roundtrip`) | Tiempo total servidor → Supabase → servidor de la consulta del tablero y de la RPC de búsqueda, medido con `performance.now()`. `metadata.operacion` = `tablero` o `busqueda`. `model = 'supabase'`. | Sin meta (solo se reporta) |
 
 `match_document_chunks` conserva su firma. `match_document_chunks_timed(query_embedding, match_count, filter_project_id)` es una envolvente que devuelve `jsonb`: `{ "search_ms": 12.34, "chunks": [ {chunk_id, document_id, file_name, project_id, page_number, content, similarity} ] }`. Migración: `supabase/migrations/20261123000100_medicion_hito2.sql`.
+
+**Fase 19:** al generar la respuesta se leen además los fragmentos vecinos (anterior y siguiente del mismo documento) de los 2 mejores, con una consulta normal a `document_chunks`. Esa consulta **no** forma parte de `search_ms` ni de la meta de 200 ms; se registra como `metadata.vecinos_ms` del registro `chat`.
 
 
 ## 5. Integración con Ollama

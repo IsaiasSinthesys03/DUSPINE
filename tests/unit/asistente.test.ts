@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { detectProject, distinctiveWords } from '@/features/asistente/detect-project'
 import { findFallback, jaccard, normalize } from '@/features/asistente/fallback'
-import { buildUserPrompt, cleanAnswer, SYSTEM_PROMPT } from '@/features/asistente/prompt'
+import { buildUserPrompt, cleanAnswer, DETAIL_HINTS, SYSTEM_PROMPT } from '@/features/asistente/prompt'
 import { formatQuery, QUERY_INSTRUCTION } from '@/features/documentos/embed'
 
 const PROJECTS = [
@@ -67,10 +68,27 @@ describe('buildUserPrompt', () => {
     )
   })
 
+  it('fase 21: la conversación previa va antes de los fragmentos', () => {
+    const p = buildUserPrompt('Sé más específico', [{ documentName: 'a.pdf', page: 1, content: 'x' }], 'detallado', [{ question: '¿Por qué se atrasó B?', answer: 'Por lluvia [1].', obra: 'B' }])
+    expect(p.startsWith('CONVERSACIÓN PREVIA (solo para entender la pregunta; no es una fuente):\nUsuario: ¿Por qué se atrasó B?\nAsistente: Por lluvia [1].\n\nFRAGMENTOS:\n[1] (a.pdf, página 1)')).toBe(true)
+    expect(SYSTEM_PROMPT).toContain('11. La CONVERSACIÓN PREVIA')
+  })
+
+  it('fase 20: agrega la indicación de longitud y la etiqueta de páginas de los bloques con vecinos', () => {
+    const p = buildUserPrompt('Dame las cifras', [{ documentName: 'ObraB_Reporte_Sem12.pdf', page: 1, content: 'Texto.', pageLabel: 'páginas 1–2' }], 'detallado')
+    expect(p).toBe('FRAGMENTOS:\n[1] (ObraB_Reporte_Sem12.pdf, páginas 1–2)\nTexto.\n\nPREGUNTA: Dame las cifras\n\n' + DETAIL_HINTS.detallado)
+    expect(buildUserPrompt('¿Cómo va C?', [{ documentName: 'a.txt', page: 1, content: 'x' }], 'normal').endsWith(DETAIL_HINTS.normal)).toBe(true)
+  })
+
   it('el prompt de sistema es el texto exacto de M5 §3.3', () => {
-    expect(SYSTEM_PROMPT.split('\n')[0]).toBe('Eres el asistente de Duspine, una plataforma de control de obra.')
-    expect(SYSTEM_PROMPT).toContain('2. Si los fragmentos no contienen la respuesta, responde exactamente: "No encontré información sobre eso en los documentos cargados."')
-    expect(SYSTEM_PROMPT.split('\n')).toHaveLength(10)
+    // Se compara con el bloque del documento: si uno cambia sin el otro, la prueba falla
+    const doc = readFileSync('docs/modulos/M5_ASISTENTE_IA.md', 'utf8').replace(/\r\n/g, '\n')
+    const start = doc.indexOf('**Prompt de sistema**')
+    const block = doc.slice(start).match(/```text\n([\s\S]*?)\n```/)
+    expect(block, 'bloque del prompt en M5 §3.3').not.toBeNull()
+    expect(SYSTEM_PROMPT).toBe(block![1])
+    // la frase fija de "sin información" no cambia (la usan isNoInfoAnswer, el respaldo y la demo)
+    expect(SYSTEM_PROMPT).toContain('responde exactamente: "No encontré información sobre eso en los documentos cargados."')
   })
 })
 

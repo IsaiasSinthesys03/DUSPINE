@@ -61,6 +61,8 @@ Si el modelo tarda demasiado: dejar que use el respaldo y explicar que es el mec
 
 **Tiempos de `demo.spec.ts` en modo producción (2026-11-28):** regla 0.08 ms; búsqueda de las 5 preguntas 86.75, 22.59, 21.06, 15.02 y 4.42 ms (promedio 29.97; mediana 21.06; máximo 86.75); procesamiento de 25 documentos 156 s; respuestas del modelo 12.7–18.6 s. La primera búsqueda tras procesar documentos es la más lenta (ver `CHECKLIST_DEMO.md` §4.1).
 
+**Operación (M7–M12) en la demo:** se muestra después de los 3 hitos y sin capturar avance en B, para que B siga en rojo. Guion y efecto de cada acción en `CHECKLIST_DEMO.md` §6.
+
 ### 4.1 Cambiar al modelo alterno (qwen3:4b-instruct-2507)
 
 `qwen3:4b-instruct-2507-q4_K_M` queda instalado como alterno: redacta mejor, pero tarda 2–3 veces más en CPU (35–37 s frente a 14–15 s en la comparación de la Fase 7). Úsalo solo si `qwen3:1.7b` da respuestas incorrectas o falla.

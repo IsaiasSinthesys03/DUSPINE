@@ -114,7 +114,7 @@ describe('askAssistant (integración con mocks)', () => {
     expect(r.usedFallback).toBe(false)
     expect(r.noContext).toBe(false)
     expect(r.filter).toMatchObject({ code: 'B', origin: 'detectada' })
-    expect(state.rpcArgs).toMatchObject({ match_count: 3, filter_project_id: PROJECT_B })
+    expect(state.rpcArgs).toMatchObject({ match_count: 6, filter_project_id: PROJECT_B }) // fase 19: TOP_K = 6
     expect(r.sources.map((s) => s.documentName)).toEqual(CHUNKS.map((c) => c.file_name))
     expect(r.timings.searchMs).toBe(12.5)
     expect(r.timings.searchWithinTarget).toBe(true)

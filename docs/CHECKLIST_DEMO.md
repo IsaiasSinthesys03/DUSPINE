@@ -35,11 +35,11 @@ ollama ps            # debe listar qwen3:1.7b
 
 Si ya hay documentos procesados, basta con una pregunta cualquiera en el Asistente. Después del calentamiento, **reinicia los datos** (paso 3) para que las métricas empiecen limpias.
 
-### 4.1 La primera búsqueda después de procesar documentos
+### 4.1 Búsquedas justo después de procesar documentos
 
-Los fragmentos recién creados hacen más lenta la primera búsqueda: en la prueba en producción del 2026-11-28 la primera tardó 86.75 ms y las siguientes 22.6, 21.1, 15.0 y 4.4 ms. En caliente, 20 búsquedas seguidas dan una mediana de 2.3 ms. Sigue por debajo de 200 ms, pero en dos corridas con el servidor saturado se vieron 325 ms y 1842 ms.
-
-Calentamiento: después de "Procesar documentos pendientes" y antes de la pregunta de la obra B, haz una pregunta corta en el Asistente (por ejemplo "¿Cómo va la obra A?"). Cuenta en Métricas como una búsqueda más; es una medición real, no hay que borrarla.
+- **La primera búsqueda ya se calienta sola**: al terminar "Procesar documentos pendientes", el sistema hace una búsqueda de calentamiento (M3). Antes la primera pregunta medía 86–501 ms; con el calentamiento, 12–52 ms en 3 corridas.
+- **Riesgo que sigue abierto**: en 1 de 3 corridas, una búsqueda midió 343 ms unos 90 s después de terminar el procesamiento (meta: < 200 ms). La causa no está confirmada.
+- Mientras no se resuelva: después de procesar, deja pasar 2–3 minutos antes de las preguntas del asistente (por ejemplo, muestra el resumen "✔ Cumple" y el tablero primero, como en el guion). Si una búsqueda sale ≥ 200 ms, repite la pregunta y explica que la base está en el plan gratuito en la nube.
 
 ## 5. Si algo falla
 
@@ -54,7 +54,19 @@ Calentamiento: después de "Procesar documentos pendientes" y antes de la pregun
 | La laptop entra en espera durante la demo | La pantalla se apaga a mitad del procesamiento | Prevención: modo "Alto rendimiento", pantalla y suspensión en **Nunca** mientras esté conectada (Configuración → Sistema → Inicio/apagado y batería). Si pasa, despertar la laptop y aplicar la fila anterior. |
 | Respuestas pobres de `qwen3:1.7b` | Respuesta sin cifras | Cambiar al modelo alterno según `06_PRUEBAS_Y_HITOS.md` §4.1 (tarda 2–3 veces más). |
 
-## 6. Después de la demo
+## 6. Mostrar la operación sin afectar los hitos (opcional, después del minuto 5)
+
+Primero se muestran los 3 hitos completos. La operación va después, porque algunas acciones cambian lo que se ve en el tablero.
+
+| Qué mostrar | Cómo | Efecto en los hitos |
+|---|---|---|
+| Tiempo real y campana | Dos ventanas: gerente en el Tablero y cabo (`cabo@duspine.test`) en otra ventana a 375 px. El cabo registra una incidencia en **A** (Incidencias → Registrar). | En ≤ 3 s aparece arriba la banda "Hay cambios nuevos · Actualizar"; al pulsar **Actualizar**, el contador de A sube en 1. Decir: "el sistema avisa en vivo y el usuario decide cuándo actualizar". El Hito 1 sigue en 50/50 (solo cuenta `source = 'csv'`). A sigue en verde: el semáforo depende del avance, no de las incidencias. |
+| Flujo de estados | Como gerente: asignar al cabo, comentar y **Rechazar** con motivo. | La campana del cabo sube sola (en vivo). Al rechazarla deja de contar como abierta: aparece la banda en el tablero y al actualizar el contador vuelve a su valor. |
+| Captura de avance | **No** capturar en B durante la demo. Si se quiere mostrar: obra **A**, una semana con un avance dentro de tolerancia (desviación ≤ 10). La vista previa muestra el estado antes de guardar. | La captura se conserva aunque se recargue el CSV. Solo "Reiniciar datos de demostración" la borra, y eso obliga a volver a cargar los CSV y documentos. |
+| Fotos | Se puede subir una foto de objeto (no de personas) a la incidencia de prueba. | Ninguno. Se borra con el reinicio. |
+
+Para presentar otra vez desde cero: paso 3 ("Reiniciar datos de demostración") y la carga completa.
+## 7. Después de la demo
 
 - [ ] Exportar el CSV de Métricas (evidencia para el reporte).
 - [ ] Capturas: resumen "✔ Cumple", tablero con B en rojo, asistente con fuentes y tiempos, Métricas.
