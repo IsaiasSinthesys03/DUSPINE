@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { generateAnswer, retrieveContext, type ProjectFilter, type Source, type Timings } from "../actions"
+import { generateAnswer, retrieveContext } from "../actions"
+import type { ProjectFilter, Source, Timings } from "../pipeline"
 import { MAX_QUESTION, MIN_QUESTION, SUGGESTIONS } from "../config"
 
 type Project = { id: string; code: string; name: string }

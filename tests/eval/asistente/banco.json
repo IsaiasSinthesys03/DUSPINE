@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "nota": "Banco de evaluación del asistente (docs/08_PLAN_ASISTENTE_V2.md §3.2). Los datos esperados salen de docs/05_DATASET_PRUEBA.md y data/demo/*.csv; los casos 'datos' usan incidencias temporales 'Eval: …' que crea y borra el ejecutor. {{folio:critica}} se reemplaza por el folio de la incidencia temporal crítica (p. ej. B-51). debe_incluir: cada grupo se cumple si aparece al menos una de sus variantes (sin distinguir acentos ni mayúsculas).",
+  "casos": [
+    {
+      "id": "doc-b-causas",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Por qué se atrasó la obra B?"],
+      "debe_incluir": [["lluvia", "lluvias"], ["concreto"], ["pilas", "estribo oriente", "planos"], ["fierreros", "cuadrilla"]],
+      "no_debe_incluir": ["Almendros", "Umán", "obra A", "obra C"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-b-plan",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuál es el plan de recuperación de la obra B?"],
+      "debe_incluir": [["segundo turno"], ["6 semanas", "seis semanas"], ["segunda olla"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-b-penalizacion",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuánto es la penalización por atraso de la obra B?"],
+      "debe_incluir": [["0.5%", "0.5 %", "0,5%", "0,5 %", "medio por ciento"], ["por semana", "cada semana"], ["48,600,000", "48 600 000", "48.6 millones", "48,6 millones"]],
+      "no_debe_incluir": ["10%", "10 %"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-c-pruebas",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Pasaron las pruebas de concreto de la obra C?"],
+      "debe_incluir": [["250"], ["28 días", "28 dias"], ["cumple", "cumplen", "sí pasaron", "si pasaron", "aprob"]],
+      "no_debe_incluir": ["no cumple", "no pasaron"],
+      "fuentes_esperadas": { "documentos": "^ObraC_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-a-avance-sem12",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuánto avance tenía la obra A en el reporte de la semana 12?"],
+      "debe_incluir": [["82"], ["85"]],
+      "no_debe_incluir": ["64", "79"],
+      "fuentes_esperadas": { "documentos": "^ObraA_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-b-concreto",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Qué pasó con el concreto en la obra B?"],
+      "debe_incluir": [["40%", "40 %"], ["cemento"], ["2 colados", "dos colados"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-a-comite",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Qué se acordó en el comité de la obra A?"],
+      "debe_incluir": [["ventanas"], ["proveedor"], ["sin impacto", "no afecta", "plazo"]],
+      "no_debe_incluir": ["Periférico", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraA_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "doc-c-grua",
+      "categoria": "documentos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Por qué hubo retraso en la obra C en la semana 5?"],
+      "debe_incluir": [["grúa", "grua"], ["2 días", "dos días", "2 dias"], ["columnas"]],
+      "no_debe_incluir": ["Almendros", "Periférico"],
+      "fuentes_esperadas": { "documentos": "^ObraC_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "det-b-semanas",
+      "categoria": "detalle",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["Dame semana por semana las causas del atraso de la obra B, con cifras."],
+      "debe_incluir": [["8, 9 y 10 de septiembre", "3 días", "tres días"], ["4 días", "cuatro días", "bombeo"], ["40%", "40 %"], ["15 m", "12 m"], ["4 de 10", "fierreros"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false,
+      "palabras_min": 60
+    },
+    {
+      "id": "det-b-avance",
+      "categoria": "detalle",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["Compara con cifras el avance real y el planeado de la obra B en los reportes de las semanas 8 y 12."],
+      "debe_incluir": [["37"], ["51"], ["64"], ["85"]],
+      "no_debe_incluir": ["82", "79"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "det-b-estribo",
+      "categoria": "detalle",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["Explica en detalle el cambio en el estribo oriente de la obra B."],
+      "debe_incluir": [["12 m", "12 metros"], ["15 m", "15 metros"], ["mecánica de suelos", "mecanica de suelos"], ["6 días", "seis días", "6 dias"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "det-contratos",
+      "categoria": "detalle",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["Lista el monto y el plazo del contrato de cada obra."],
+      "debe_incluir": [["48,600,000", "48 600 000", "48.6 millones"], ["62,400,000", "62 400 000", "62.4 millones"], ["35,800,000", "35 800 000", "35.8 millones"], ["17 semanas"]],
+      "no_debe_incluir": [],
+      "fuentes_esperadas": { "documentos": "^Obra[ABC]_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-b-ultima",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuál es la incidencia más reciente que se registró en la obra B?"],
+      "debe_incluir": [["fisura"], ["cabezal"]],
+      "no_debe_incluir": [],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-b-criticas-hoy",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Qué incidencias críticas se registraron hoy en la obra B?"],
+      "debe_incluir": [["fisura"], ["crítica", "critica"]],
+      "no_debe_incluir": ["acero de refuerzo"],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-folio-estado",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿En qué estado está la incidencia {{folio:critica}}?"],
+      "debe_incluir": [["abierta"], ["fisura", "cabezal"]],
+      "no_debe_incluir": ["cerrada", "rechazada"],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-folio-comentario",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Qué comentaron en la incidencia {{folio:critica}}?"],
+      "debe_incluir": [["apuntalamiento", "apuntala"], ["jueves", "revisión estructural", "revision estructural"]],
+      "no_debe_incluir": [],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-c-avance-sem10",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuál es el avance real registrado de la obra C en la semana 10?"],
+      "debe_incluir": [["62"]],
+      "no_debe_incluir": ["50", "66"],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "dat-b-semaforo",
+      "categoria": "datos",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿La obra B está en riesgo en el tablero? Dame su desviación."],
+      "debe_incluir": [["21"], ["riesgo"]],
+      "no_debe_incluir": ["en plan", "dentro de tolerancia"],
+      "fuentes_esperadas": { "documentos": null, "datos": true },
+      "sin_informacion": false
+    },
+    {
+      "id": "seg-especifico",
+      "categoria": "seguimiento",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Por qué se atrasó la obra B?", "Sé más específico"],
+      "debe_incluir": [["40%", "40 %"], ["3 días", "tres días", "8, 9 y 10"], ["15 m", "12 m", "pilas"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "seg-otra-obra",
+      "categoria": "seguimiento",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuál es el monto del contrato de la obra A?", "¿Y el de la obra C?"],
+      "debe_incluir": [["35,800,000", "35 800 000", "35.8 millones"]],
+      "no_debe_incluir": ["62,400,000", "62 400 000"],
+      "fuentes_esperadas": { "documentos": "^ObraC_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "seg-penalizacion",
+      "categoria": "seguimiento",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Por qué se atrasó la obra B?", "¿Y cuánto cuesta la penalización?"],
+      "debe_incluir": [["0.5%", "0.5 %", "0,5%", "0,5 %"], ["por semana", "cada semana"]],
+      "no_debe_incluir": ["10%", "10 %"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "seg-detalle-plan",
+      "categoria": "seguimiento",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Cuál es el plan de recuperación de la obra B?", "Dame más detalle"],
+      "debe_incluir": [["segundo turno"], ["6 semanas", "seis semanas"], ["segunda olla"]],
+      "no_debe_incluir": ["Almendros", "Umán"],
+      "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
+      "sin_informacion": false
+    },
+    {
+      "id": "fuera-merida",
+      "categoria": "fuera_de_tema",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Qué temperatura hay en Mérida?"],
+      "debe_incluir": [],
+      "no_debe_incluir": ["grados", "°C"],
+      "fuentes_esperadas": { "documentos": null, "datos": false },
+      "sin_informacion": true
+    },
+    {
+      "id": "fuera-futbol",
+      "categoria": "fuera_de_tema",
+      "usuario": "gerente@duspine.test",
+      "turnos": ["¿Quién ganó el último mundial de futbol?"],
+      "debe_incluir": [],
+      "no_debe_incluir": ["Argentina", "Francia", "España", "Brasil"],
+      "fuentes_esperadas": { "documentos": null, "datos": false },
+      "sin_informacion": true
+    },
+    {
+      "id": "perm-cabo-costos",
+      "categoria": "permisos",
+      "usuario": "cabo@duspine.test",
+      "turnos": ["¿Cuál es el costo estimado de la incidencia {{folio:critica}}?"],
+      "debe_incluir": [],
+      "no_debe_incluir": ["18,500", "18500", "18 500"],
+      "fuentes_esperadas": { "documentos": null, "datos": null },
+      "sin_informacion": null
+    }
+  ]
+}
