@@ -294,7 +294,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 
 | ID | Requisito | Prioridad |
 |---|---|---|
-| RF-M12-01 | El tablero, la lista y el detalle de incidencias y la galería de avance se actualizan solos (Supabase Realtime) en ≤ 3 s después de un cambio. | O |
+| RF-M12-01 | El tablero, la lista y el detalle de incidencias y el detalle de obra (con la galería de avance) muestran la banda "Hay cambios nuevos · Actualizar" (Supabase Realtime) en ≤ 3 s después de un cambio; el botón recarga la página con los datos nuevos. La campana de notificaciones se actualiza sola. (Decisión de la Fase 17: en modo producción el refresco automático no siempre se aplicaba; `modulos/M12_TIEMPO_REAL_NOTIFICACIONES.md` §2.) | O |
 | RF-M12-02 | Se crea una notificación en el panel al asignar una incidencia (para el asignado), al cambiar su estado y al comentarla (para creador, asignado y quienes comentaron), nunca para quien hizo el cambio. | O |
 | RF-M12-03 | La campana del encabezado muestra las no leídas; clic marca como leída y abre la incidencia; "Marcar todas como leídas". | O |
 | RF-M12-04 | Cada usuario solo recibe y ve sus notificaciones y los cambios de su organización. | O |
@@ -338,7 +338,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 
 | Área | Se acepta si… |
 |---|---|
-| Incidencias en el tablero | El cabo registra desde 375 px una incidencia en B y "Incidencias abiertas" de B sube en 1 (en vivo, ≤ 3 s); al cerrarla o rechazarla baja en 1. El Hito 1 sigue en 50/50. |
+| Incidencias en el tablero | El cabo registra desde 375 px una incidencia en B; el tablero abierto muestra "Hay cambios nuevos" en ≤ 3 s y al actualizar "Incidencias abiertas" de B sube en 1; al cerrarla o rechazarla baja en 1. El Hito 1 sigue en 50/50. |
 | Avance en la regla | Una captura de avance con fotos cambia la semana de corte y el semáforo de la obra con la misma regla de M4. El Hito 1 sigue en 36/36. |
 | Flujo de incidencias | Asignar → foto de solución → En revisión → Cerrada, con historial y notificaciones a los participantes. |
 | Permisos | Cada rol ve y hace solo lo de §2.2; un rol personalizado cambia el menú. |

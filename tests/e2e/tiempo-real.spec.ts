@@ -39,13 +39,25 @@ async function open(browser: Browser, email: string): Promise<{ ctx: BrowserCont
 }
 const liveOn = (page: Page) => expect(page.getByTestId('realtime-page')).toHaveAttribute('data-live', '1', { timeout: 15_000 })
 
-test('una incidencia nueva y un cambio de estado aparecen en el otro navegador en ≤ 3 s', async ({ browser }) => {
+/** Espera la banda "Hay cambios nuevos" (≤ 3 s), pulsa "Actualizar" y devuelve cuánto tardó la banda. */
+async function applyLive(page: Page): Promise<number> {
+  const t0 = Date.now()
+  const banner = page.getByTestId('realtime-banner')
+  await expect(banner).toBeVisible({ timeout: LIVE_MS })
+  const ms = Date.now() - t0
+  await expect(banner).toContainText('Hay cambios nuevos')
+  await Promise.all([page.waitForEvent('load'), banner.getByRole('button', { name: 'Actualizar' }).click()])
+  await expect(banner).toHaveCount(0)
+  return ms
+}
+
+test('una incidencia nueva y un cambio de estado avisan en el otro navegador en ≤ 3 s y se ven al actualizar', async ({ browser }) => {
   const res = await open(browser, 'residente@duspine.test')
   const cabo = await open(browser, 'cabo@duspine.test')
   await res.page.goto('/dashboard/incidencias?estado=todas&obra=B')
   await liveOn(res.page)
 
-  // El cabo registra; el residente la ve sin recargar
+  // El cabo registra; al residente le aparece la banda y al actualizar ve la incidencia
   await cabo.page.goto('/dashboard/incidencias/nueva')
   const obra = cabo.page.getByLabel('Obra*')
   await obra.selectOption({ label: (await obra.locator('option', { hasText: /^B · / }).textContent())! })
@@ -54,22 +66,20 @@ test('una incidencia nueva y un cambio de estado aparecen en el otro navegador e
   await cabo.page.getByLabel('Descripción*').fill('Creada para la prueba de tiempo real.')
   await cabo.page.getByRole('button', { name: 'Registrar incidencia' }).click()
   await cabo.page.waitForURL(/\/dashboard\/incidencias\/[0-9a-f-]{36}$/, { timeout: 60_000 })
-  const t0 = Date.now()
-  await expect(res.page.getByText(`${MARK} nueva`).first()).toBeVisible({ timeout: LIVE_MS })
-  const newMs = Date.now() - t0
+  const newMs = await applyLive(res.page)
+  await expect(res.page.getByText(`${MARK} nueva`).first()).toBeVisible()
   incidentUrl = new URL(cabo.page.url()).pathname
 
-  // El residente cambia el estado (rechaza); el cabo, con el detalle abierto, lo ve sin recargar
+  // El residente cambia el estado (rechaza); el cabo, con el detalle abierto, recibe la banda
   await liveOn(cabo.page)
   await res.page.goto(incidentUrl)
   await res.page.getByRole('button', { name: 'Rechazar' }).click()
   await res.page.getByLabel('Motivo*').fill('Duplicada (prueba de tiempo real)')
   await res.page.getByRole('button', { name: 'Confirmar' }).click()
   await expect(res.page.getByTestId('incident-status')).toHaveText('Rechazada')
-  const t1 = Date.now()
-  await expect(cabo.page.getByTestId('incident-status')).toHaveText('Rechazada', { timeout: LIVE_MS })
-  const statusMs = Date.now() - t1
-  console.log(`Tiempo real: incidencia nueva ${newMs} ms · cambio de estado ${statusMs} ms`)
+  const statusMs = await applyLive(cabo.page)
+  await expect(cabo.page.getByTestId('incident-status')).toHaveText('Rechazada')
+  console.log(`Banda en vivo: incidencia nueva ${newMs} ms · cambio de estado ${statusMs} ms`)
   await cabo.ctx.close()
   await res.ctx.close()
 })
@@ -156,6 +166,30 @@ test('Realtime respeta la RLS: el cabo no recibe eventos de obras ajenas ni ve c
   }
 })
 
+test('tablero: la banda avisa en ≤ 3 s; al actualizar "Incidencias abiertas" de B sube en 1 y baja al rechazarla', async ({ browser }) => {
+  const ger = await open(browser, 'gerente@duspine.test')
+  await liveOn(ger.page)
+  const openCell = ger.page.getByTestId('risk-board').getByTestId('risk-row-B').locator('td').nth(6)
+  const openOfB = async () => Number((await openCell.textContent())!.match(/^\d+/)![0])
+  const before = await openOfB()
+
+  const { data: inc } = await admin
+    .from('incidents')
+    .insert({ organization_id: ORG, project_id: B, folio: 9003, occurred_on: '2026-11-27', category: 'SEGURIDAD', priority: 'NORMAL', status: 'OPEN', title: `${MARK} tablero`, description: 'Realtime tablero', source: 'panel' })
+    .select('id')
+    .single()
+  const upMs = await applyLive(ger.page)
+  await expect(openCell).toHaveText(new RegExp(`^${before + 1}\\b`))
+  await liveOn(ger.page)
+
+  await admin.from('incidents').update({ status: 'REJECTED', status_reason: 'Prueba de tiempo real' }).eq('id', inc!.id)
+  const downMs = await applyLive(ger.page)
+  await expect(openCell).toHaveText(new RegExp(`^${before}\\b`))
+  console.log(`Banda del tablero: alta ${upMs} ms · rechazo ${downMs} ms`)
+  expect(await openOfB()).toBe(before)
+  await ger.ctx.close()
+})
+
 test('indicador "En vivo": se apaga al cortar la red y se reconecta solo', async ({ browser }) => {
   const cabo = await open(browser, 'cabo@duspine.test')
   await cabo.page.goto(`/dashboard/obras/${B}?pestana=incidencias`)
@@ -169,7 +203,7 @@ test('indicador "En vivo": se apaga al cortar la red y se reconecta solo', async
   await cabo.ctx.setOffline(false)
   await expect(ind).toHaveAttribute('data-live', '1', { timeout: 30_000 })
 
-  // Tras reconectar, un cambio vuelve a llegar sin recargar
+  // Tras reconectar, un cambio vuelve a avisar con la banda
   await liveOn(cabo.page)
   const { data: inc } = await admin
     .from('incidents')
@@ -177,6 +211,7 @@ test('indicador "En vivo": se apaga al cortar la red y se reconecta solo', async
     .select('id')
     .single()
   expect(inc).toBeTruthy()
-  await expect(cabo.page.getByText(`${MARK} reconexión`).first()).toBeVisible({ timeout: LIVE_MS })
+  await applyLive(cabo.page)
+  await expect(cabo.page.getByText(`${MARK} reconexión`).first()).toBeVisible()
   await cabo.ctx.close()
 })

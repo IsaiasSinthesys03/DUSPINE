@@ -89,11 +89,27 @@ Para desarrollar: `npm run dev` (compila cada ruta en su primera visita y recarg
 
 | Correo | Rol | Ve |
 |---|---|---|
-| `gerente@duspine.test` | Gerente | todo |
-| `residente@duspine.test` | Residente | carga datos, procesa documentos, pregunta y ve métricas |
-| `cabo@duspine.test` | Cabo | solo tablero y asistente |
+| `gerente@duspine.test` | Gerente | todo, incluidos equipo, roles y configuración |
+| `residente@duspine.test` | Residente | carga datos, procesa documentos, gestiona incidencias (con costos), captura avance, pregunta y ve métricas |
+| `cabo@duspine.test` | Cabo | tablero, obras e incidencias de sus obras; registra y comenta incidencias; asistente |
 
 Contraseña de los tres: `Duspine2026!` (usuarios de prueba creados por `db:seed`).
+### Menú, roles y permisos
+
+El menú lateral se arma con las capacidades del rol (`src/lib/auth/capabilities.ts`); un rol personalizado creado en Configuración cambia el menú y los permisos reales (la base los valida con RLS y triggers).
+
+| Menú | Se ve con | Gerente | Residente | Cabo |
+|---|---|:-:|:-:|:-:|
+| Tablero, Obras, Incidencias | `obras.ver` | ✔ | ✔ | ✔ (solo sus obras) |
+| Avance | `avance.capturar` | ✔ | ✔ | — |
+| Carga de datos | `datos.cargar` | ✔ | ✔ | — |
+| Documentos | `documentos.procesar` | ✔ | ✔ | — |
+| Asistente IA | `asistente.usar` | ✔ | ✔ | ✔ |
+| Métricas | `metricas.ver` | ✔ | ✔ | — |
+| Equipo | `equipo.gestionar` | ✔ | — | — |
+| Configuración | `roles.gestionar` o `config.editar` | ✔ | — | — |
+
+Otras capacidades sin menú propio: `obras.editar` (gerente), `incidencias.registrar` y `incidencias.comentar` (los tres), `incidencias.gestionar` e `incidencias.costos` (gerente y residente), `datos.eliminar` (gerente). Todos tienen la campana de notificaciones y "Mi perfil".
 
 La insignia del encabezado indica el estado de Ollama: "IA local activa", "Falta modelo" u "Ollama apagado".
 

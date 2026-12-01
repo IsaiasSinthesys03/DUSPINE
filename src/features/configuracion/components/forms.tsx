@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PasswordInput } from "@/components/ui/password-input"
 import { clientActionError } from "@/lib/network-errors"
+import { useUser } from "@/hooks/use-user"
 import { changePassword, updateOrganization, updateProfile } from "../actions"
 
 // Organización, perfil y contraseña (M11 §3.3).
@@ -63,6 +64,7 @@ export function OrganizationForm({ name }: { name: string }) {
 
 export function ProfileForm({ fullName, phone, email, role }: { fullName: string; phone: string; email: string; role: string }) {
   const router = useRouter()
+  const { refreshProfile } = useUser()
   const [pending, start] = useTransition()
   const [form, setForm] = useState({ fullName, phone })
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -77,6 +79,7 @@ export function ProfileForm({ fullName, phone, email, role }: { fullName: string
           if (!r.ok) return setErrors("fieldErrors" in r && r.fieldErrors ? r.fieldErrors : { form: r.error })
           setErrors({})
           toast.success("Perfil guardado")
+          void refreshProfile()
           router.refresh()
         })
       }}

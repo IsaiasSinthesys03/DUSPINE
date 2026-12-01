@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
+import { setFiles } from './helpers/files'
 
 // M2 – Carga de datos (docs/modulos/M2_CARGA_DE_DATOS.md §5). Corre contra la base en la nube:
 // empieza y termina con "Reiniciar datos de demostración".
@@ -28,7 +29,7 @@ async function reset(page: Page) {
 /** Sube un CSV, espera la vista previa y carga; devuelve el texto del resultado y el tiempo (ms). */
 async function uploadCsv(page: Page, kind: 'programa' | 'incidencias', file: string, expectedPreview: string) {
   const card = page.getByTestId(`csv-card-${kind}`)
-  await card.locator('input[type=file]').setInputFiles(`${DEMO}/${file}`)
+  await setFiles(card.locator('input[type=file]'), `${DEMO}/${file}`)
   await expect(card.getByTestId(`preview-${kind}`)).toHaveText(expectedPreview)
   const t0 = Date.now()
   await card.getByRole('button', { name: /^Cargar \d+ filas válidas$/ }).click()
@@ -65,7 +66,7 @@ test('incidencias.csv dos veces: 50 de 50 y deja 50 filas', async ({ page }) => 
 
 test('programa_obra_con_errores.csv: 32 de 36 y tabla con 4 filas', async ({ page }) => {
   const card = page.getByTestId('csv-card-programa')
-  await card.locator('input[type=file]').setInputFiles(`${DEMO}/programa_obra_con_errores.csv`)
+  await setFiles(card.locator('input[type=file]'), `${DEMO}/programa_obra_con_errores.csv`)
   await expect(card.getByTestId('preview-programa')).toHaveText('36 filas detectadas · 32 válidas · 4 con error')
   const rows = card.locator('table').last().locator('tbody tr')
   await expect(rows).toHaveCount(4)
@@ -91,7 +92,7 @@ test('incidencias_con_errores.csv: 47 de 50 y 3 errores', async ({ page }) => {
 
 test('documentos: .dwg rechazado, obra detectada por prefijo', async ({ page }) => {
   const card = page.getByTestId('documents-card')
-  await card.locator('input[type=file]').setInputFiles([
+  await setFiles(card.locator('input[type=file]'), [
     { name: 'ObraB_Plano_Estructural.dwg', mimeType: 'application/octet-stream', buffer: Buffer.from('dwg') },
     { name: 'ObraA_Prueba_E2E.txt', mimeType: 'text/plain', buffer: Buffer.from('Documento de prueba de la obra A.') },
   ])

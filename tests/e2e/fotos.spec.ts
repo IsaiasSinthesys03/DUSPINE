@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { hasExif, jpegSize, syntheticJpeg, withGpsExif } from './helpers/images'
+import { setFiles } from './helpers/files'
 
 // M9 – Evidencia con fotos (docs/modulos/M9_EVIDENCIA_FOTOS.md §5).
 // Incidencia de prueba en B (título único) y obra temporal Z6 sin el cabo; todo se borra al final
@@ -84,7 +85,7 @@ test('cabo en 375 px: registra con foto de galería (GPS en EXIF) y agrega otra 
   // La cámara del celular se pide con capture="environment"; la galería, sin capture
   await expect(cabo.getByTestId('picker-problema-camera')).toHaveAttribute('capture', 'environment')
   await expect(cabo.getByTestId('picker-problema-gallery')).not.toHaveAttribute('capture')
-  await cabo.getByTestId('picker-problema-gallery').setInputFiles({ name: 'grieta.jpg', mimeType: 'image/jpeg', buffer: original })
+  await setFiles(cabo.getByTestId('picker-problema-gallery'), { name: 'grieta.jpg', mimeType: 'image/jpeg', buffer: original })
   await expect(cabo.getByTestId('picker-item')).toHaveCount(1)
   expect(await cabo.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await cabo.screenshot({ path: 'test-results/fotos-registro-375.png', fullPage: true })
@@ -97,7 +98,7 @@ test('cabo en 375 px: registra con foto de galería (GPS en EXIF) y agrega otra 
   await expect(cabo.getByTestId('photos-problema').getByTestId('photo-thumb')).toHaveCount(1)
 
   // Cámara (mismo flujo, otro input)
-  await cabo.getByTestId('picker-problema-camera').setInputFiles({ name: 'camara.jpg', mimeType: 'image/jpeg', buffer: original })
+  await setFiles(cabo.getByTestId('picker-problema-camera'), { name: 'camara.jpg', mimeType: 'image/jpeg', buffer: original })
   await expect(cabo.getByTestId('photos-problema').getByTestId('photo-thumb')).toHaveCount(2, { timeout: 30_000 })
   await cabo.screenshot({ path: 'test-results/fotos-detalle-375.png', fullPage: true })
 
@@ -129,7 +130,7 @@ test('"Enviar a revisión" se habilita al subir la foto de solución', async ({ 
   await expect(send).toBeDisabled()
   await expect(cabo.getByTestId('picker-solucion').getByTestId('privacy-notice')).toHaveText(PRIVACY)
   const img = await syntheticJpeg(cabo, 1200, 900)
-  await cabo.getByTestId('picker-solucion-gallery').setInputFiles({ name: 'solucion.jpg', mimeType: 'image/jpeg', buffer: img })
+  await setFiles(cabo.getByTestId('picker-solucion-gallery'), { name: 'solucion.jpg', mimeType: 'image/jpeg', buffer: img })
   await expect(cabo.getByTestId('photos-solucion').getByTestId('photo-thumb')).toHaveCount(1, { timeout: 30_000 })
   await expect(send).toBeEnabled()
   await send.click()
@@ -139,7 +140,7 @@ test('"Enviar a revisión" se habilita al subir la foto de solución', async ({ 
 test('formato no permitido y archivo que no es imagen se rechazan con el motivo', async ({ browser }) => {
   const res = await as(browser, 'residente@duspine.test')
   await res.goto(incidentUrl)
-  await res.getByTestId('picker-problema-gallery').setInputFiles({ name: 'anim.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
+  await setFiles(res.getByTestId('picker-problema-gallery'), { name: 'anim.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
   await expect(res.getByTestId('picker-problema')).toContainText('Formato no permitido. Usa JPG, PNG o WEBP')
 })
 
@@ -160,7 +161,7 @@ test('sin archivos huérfanos: si el registro falla (límite de 5), el archivo s
   }
 
   const img = await syntheticJpeg(res, 800, 600)
-  await res.getByTestId('picker-problema-gallery').setInputFiles({ name: 'sexta.jpg', mimeType: 'image/jpeg', buffer: img })
+  await setFiles(res.getByTestId('picker-problema-gallery'), { name: 'sexta.jpg', mimeType: 'image/jpeg', buffer: img })
   await expect(res.getByTestId('picker-problema')).toContainText('Máximo 5 fotos de problema por incidencia')
   const after = await folderObjects(prefix)
   expect(after.sort()).toEqual(before.sort()) // el archivo subido se borró

@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
+import { setFiles } from './helpers/files'
 
 // M8 – Incidencias operativas (docs/modulos/M8_INCIDENCIAS.md §6).
 // Registra una incidencia de prueba en B (título único) y la borra al final con el cliente admin;
@@ -222,7 +223,7 @@ test('carga: el CSV que coincide con la incidencia del panel se reporta como err
 
   const csv = `obra,fecha,tipo,prioridad,estado,titulo,descripcion,costo_estimado\nB,${inc!.occurred_on},SEGURIDAD,NORMAL,OPEN,${TITLE},Choque con el panel,0\n`
   const card = page.getByTestId('csv-card-incidencias')
-  await card.locator('input[type=file]').setInputFiles({ name: 'choque.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await setFiles(card.locator('input[type=file]'), { name: 'choque.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
   await expect(card.getByTestId('preview-incidencias')).toHaveText('1 filas detectadas · 0 válidas · 1 con error')
   await expect(card).toContainText(`Ya existe una incidencia registrada en el panel con ese título en esa fecha (B-${inc!.folio})`)
 })

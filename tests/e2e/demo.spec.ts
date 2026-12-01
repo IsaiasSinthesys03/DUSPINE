@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { setFiles } from './helpers/files'
 
 // Flujo completo de la demo (docs/06_PRUEBAS_Y_HITOS.md §2). Requiere Ollama con qwen3:1.7b y
 // qwen3-embedding:0.6b. Empieza con "Reiniciar datos de demostración" (que también vacía
@@ -57,14 +58,14 @@ test('demo completa: Hitos 1, 2 y 3', async ({ page }) => {
     ['incidencias', 'incidencias.csv', 'Se cargaron 50 de 50 filas · 0 errores'],
   ] as const) {
     const card = page.getByTestId(`csv-card-${kind}`)
-    await card.locator('input[type=file]').setInputFiles(join(DEMO, file))
+    await setFiles(card.locator('input[type=file]'), join(DEMO, file))
     await card.getByRole('button', { name: /^Cargar \d+ filas válidas$/ }).click()
     await expect(card.getByTestId(`result-${kind}`)).toHaveText(msg)
   }
 
   // 4. Los 25 documentos
   const docs = page.getByTestId('documents-card')
-  await docs.locator('input[type=file]').setInputFiles(DOCS)
+  await setFiles(docs.locator('input[type=file]'), DOCS)
   await docs.getByRole('button', { name: `Subir ${DOCS.length} documentos` }).click()
   await expect(docs.getByTestId('result-documentos')).toContainText('Se subieron 25 de 25', { timeout: 120_000 })
 

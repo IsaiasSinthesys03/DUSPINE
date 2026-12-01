@@ -54,7 +54,19 @@ Calentamiento: después de "Procesar documentos pendientes" y antes de la pregun
 | La laptop entra en espera durante la demo | La pantalla se apaga a mitad del procesamiento | Prevención: modo "Alto rendimiento", pantalla y suspensión en **Nunca** mientras esté conectada (Configuración → Sistema → Inicio/apagado y batería). Si pasa, despertar la laptop y aplicar la fila anterior. |
 | Respuestas pobres de `qwen3:1.7b` | Respuesta sin cifras | Cambiar al modelo alterno según `06_PRUEBAS_Y_HITOS.md` §4.1 (tarda 2–3 veces más). |
 
-## 6. Después de la demo
+## 6. Mostrar la operación sin afectar los hitos (opcional, después del minuto 5)
+
+Primero se muestran los 3 hitos completos. La operación va después, porque algunas acciones cambian lo que se ve en el tablero.
+
+| Qué mostrar | Cómo | Efecto en los hitos |
+|---|---|---|
+| Tiempo real y campana | Dos ventanas: gerente en el Tablero y cabo (`cabo@duspine.test`) en otra ventana a 375 px. El cabo registra una incidencia en **A** (Incidencias → Registrar). | En ≤ 3 s aparece arriba la banda "Hay cambios nuevos · Actualizar"; al pulsar **Actualizar**, el contador de A sube en 1. Decir: "el sistema avisa en vivo y el usuario decide cuándo actualizar". El Hito 1 sigue en 50/50 (solo cuenta `source = 'csv'`). A sigue en verde: el semáforo depende del avance, no de las incidencias. |
+| Flujo de estados | Como gerente: asignar al cabo, comentar y **Rechazar** con motivo. | La campana del cabo sube sola (en vivo). Al rechazarla deja de contar como abierta: aparece la banda en el tablero y al actualizar el contador vuelve a su valor. |
+| Captura de avance | **No** capturar en B durante la demo. Si se quiere mostrar: obra **A**, una semana con un avance dentro de tolerancia (desviación ≤ 10). La vista previa muestra el estado antes de guardar. | La captura se conserva aunque se recargue el CSV. Solo "Reiniciar datos de demostración" la borra, y eso obliga a volver a cargar los CSV y documentos. |
+| Fotos | Se puede subir una foto de objeto (no de personas) a la incidencia de prueba. | Ninguno. Se borra con el reinicio. |
+
+Para presentar otra vez desde cero: paso 3 ("Reiniciar datos de demostración") y la carga completa.
+## 7. Después de la demo
 
 - [ ] Exportar el CSV de Métricas (evidencia para el reporte).
 - [ ] Capturas: resumen "✔ Cumple", tablero con B en rojo, asistente con fuentes y tiempos, Métricas.

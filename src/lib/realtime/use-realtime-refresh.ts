@@ -1,11 +1,13 @@
 "use client"
 
-// Actualización en vivo con Supabase Realtime (docs/modulos/M12_TIEMPO_REAL_NOTIFICACIONES.md §4).
+// Avisos en vivo con Supabase Realtime (docs/modulos/M12_TIEMPO_REAL_NOTIFICACIONES.md §4).
 // Se suscribe con la sesión del usuario: la RLS (y los privilegios por columna) deciden qué recibe.
-// Los eventos seguidos se agrupan en un solo router.refresh(). Si se corta la red, supabase-js
-// reintenta solo; además, al volver el navegador a "online" se reconecta y refresca.
+// Los eventos seguidos se agrupan en una sola llamada a onEvent; quien usa el hook decide qué hacer
+// (la campana recarga su lista; las páginas muestran "Hay cambios nuevos · Actualizar"). No se
+// refresca la página sola: en `npm start` router.refresh() no siempre aplicaba la página nueva
+// (Fase 17). Si se corta la red, supabase-js reintenta solo; al volver a "online" se reconecta y
+// avisa de lo que pudo cambiar mientras no había red.
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
 import type { RealtimeChannel } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/client"
 import { createBatcher } from "./debounce"
@@ -13,7 +15,6 @@ import { createBatcher } from "./debounce"
 export type RealtimeSub = { table: string; event?: "*" | "INSERT" | "UPDATE" | "DELETE"; filter?: string }
 
 export function useRealtimeRefresh(subs: RealtimeSub[], opts: { debounceMs?: number; onEvent?: () => void } = {}): { live: boolean } {
-  const router = useRouter()
   const [live, setLive] = useState(false)
   const key = JSON.stringify(subs)
   const onEvent = useRef(opts.onEvent)
@@ -23,10 +24,7 @@ export function useRealtimeRefresh(subs: RealtimeSub[], opts: { debounceMs?: num
 
   useEffect(() => {
     const supabase = createClient()
-    const batcher = createBatcher(opts.debounceMs ?? 1000, () => {
-      onEvent.current?.()
-      router.refresh()
-    })
+    const batcher = createBatcher(opts.debounceMs ?? 1000, () => onEvent.current?.())
     let channel: RealtimeChannel | null = null
     let disposed = false
 
@@ -61,7 +59,7 @@ export function useRealtimeRefresh(subs: RealtimeSub[], opts: { debounceMs?: num
     const online = () => {
       if (channel) void supabase.removeChannel(channel)
       channel = subscribe()
-      router.refresh() // lo que cambió mientras no había red
+      onEvent.current?.() // lo que pudo cambiar mientras no había red
     }
     window.addEventListener("offline", offline)
     window.addEventListener("online", online)
@@ -72,7 +70,7 @@ export function useRealtimeRefresh(subs: RealtimeSub[], opts: { debounceMs?: num
       window.removeEventListener("online", online)
       if (channel) void supabase.removeChannel(channel)
     }
-  }, [key, opts.debounceMs, router])
+  }, [key, opts.debounceMs])
 
   return { live }
 }
