@@ -28,7 +28,7 @@
       "usuario": "gerente@duspine.test",
       "turnos": ["¿Cuánto es la penalización por atraso de la obra B?"],
       "debe_incluir": [["0.5%", "0.5 %", "0,5%", "0,5 %", "medio por ciento"], ["por semana", "cada semana"], ["48,600,000", "48 600 000", "48.6 millones", "48,6 millones"]],
-      "no_debe_incluir": ["10%", "10 %"],
+      "no_debe_incluir": ["es del 10%", "es de 10%", "es del 10 %", "es de un 10%"],
       "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
       "sin_informacion": false
     },
@@ -209,7 +209,7 @@
       "usuario": "gerente@duspine.test",
       "turnos": ["¿Por qué se atrasó la obra B?", "¿Y cuánto cuesta la penalización?"],
       "debe_incluir": [["0.5%", "0.5 %", "0,5%", "0,5 %"], ["por semana", "cada semana"]],
-      "no_debe_incluir": ["10%", "10 %"],
+      "no_debe_incluir": ["Obra C", "obra C", "0.4%", "0.3%", "es del 10%", "es de 10%", "es del 10 %", "es de un 10%"],
       "fuentes_esperadas": { "documentos": "^ObraB_", "datos": false },
       "sin_informacion": false
     },

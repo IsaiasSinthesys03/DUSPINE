@@ -53,3 +53,6 @@ supabase/.temp
 
 # configuración local de Claude Code
 /.claude/launch.json
+
+# Reportes del banco de evaluación del asistente (npm run eval:asistente)
+/eval-results/

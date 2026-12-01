@@ -200,7 +200,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | ID | Requisito | Prioridad |
 |---|---|---|
 | RF-M5-01 | La página "Asistente IA" tiene un campo de pregunta (máximo 500 caracteres), un selector opcional de obra y un botón "Preguntar". | A |
-| RF-M5-02 | Al preguntar, el sistema genera el embedding de la pregunta y busca los **3 fragmentos más parecidos** (similitud coseno) de la organización, filtrando por obra si se eligió. | A |
+| RF-M5-02 | Al preguntar, el sistema genera el embedding de la pregunta y busca los **6 fragmentos más parecidos** (similitud coseno) de la organización, filtrando por obra si se eligió; conserva los que estén a ≤ 0.12 de similitud del mejor y amplía los 2 mejores con el fragmento anterior y el siguiente del mismo documento (fase 19, `modulos/M5_ASISTENTE_IA.md` §3.1). | A |
 | RF-M5-03 | Los fragmentos se envían a Ollama (`qwen3:1.7b`) con el prompt de sistema de `modulos/M5_ASISTENTE_IA.md`. El modelo debe responder solo con esa información. | A |
 | RF-M5-04 | La respuesta se muestra con sus **fuentes** debajo: nombre del documento y página de cada fragmento usado. Las fuentes salen de los fragmentos recuperados, **nunca** del texto del modelo. | A |
 | RF-M5-05 | Se muestran los tiempos: "Embedding de la pregunta: X ms · Búsqueda: Y ms · Respuesta del modelo: Z ms". | A |
@@ -308,7 +308,7 @@ Formato: **RF-XX-NN**. Prioridad: **A** = obligatorio para los hitos, **B** = de
 | ID | Categoría | Requisito | Cómo se mide |
 |---|---|---|---|
 | RNF-01 | Rendimiento | El cálculo de la regla de riesgo de 3 obras (`evaluateRisk`) tarda < 200 ms. **No incluye** la consulta a la base; la ida y vuelta a Supabase se registra aparte como `network_roundtrip`, sin meta (`02_ARQUITECTURA.md` §4.5). | `performance.now()` en servidor alrededor de `evaluateRisk`; cada valor mostrado < 200 ms y promedio de 10 ejecuciones < 200 ms |
-| RNF-02 | Rendimiento | La búsqueda vectorial de 3 fragmentos tarda < 200 ms **dentro de PostgreSQL**. **No incluye** la latencia de red; la ida y vuelta de la RPC se registra aparte como `network_roundtrip`, sin meta (`02_ARQUITECTURA.md` §4.5). | `search_ms` devuelto por `match_document_chunks_timed` (medido con `clock_timestamp()`); cada valor mostrado < 200 ms y promedio de 5 preguntas < 200 ms |
+| RNF-02 | Rendimiento | La búsqueda vectorial de 6 fragmentos tarda < 200 ms **dentro de PostgreSQL** (la consulta de fragmentos vecinos se mide aparte y no cuenta para la meta). **No incluye** la latencia de red; la ida y vuelta de la RPC se registra aparte como `network_roundtrip`, sin meta (`02_ARQUITECTURA.md` §4.5). | `search_ms` devuelto por `match_document_chunks_timed` (medido con `clock_timestamp()`); cada valor mostrado < 200 ms y promedio de 5 preguntas < 200 ms |
 | RNF-03 | Rendimiento | La carga de un CSV de 50 filas termina en < 3 s. | Cronómetro de la acción |
 | RNF-04 | Costo | Las únicas llamadas de red externas van al proyecto de Supabase (plan gratuito); ninguna va a APIs de IA. | Pestaña Red del navegador y registros del servidor; `ai_usage_logs.model` solo contiene modelos locales |
 | RNF-05 | Seguridad | Todas las tablas de negocio tienen RLS por `organization_id`. | Prueba: un usuario de otra organización ve 0 filas |

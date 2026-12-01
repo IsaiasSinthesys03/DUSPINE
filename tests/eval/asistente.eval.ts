@@ -6,10 +6,11 @@ import type { Database } from '@/types/supabase'
 import type { UserContext } from '@/lib/auth/capabilities'
 import banco from './asistente/banco.json'
 import { fillPlaceholders, grade, summarize, type Calificacion, type Caso, type Respuesta } from './asistente/score'
+import type { HistoryTurn } from '@/features/asistente/followup'
 
 // Banco de evaluación del asistente (docs/08_PLAN_ASISTENTE_V2.md §3). Corre el flujo real
 // (pipeline.ts: embedding, búsqueda en Supabase y modelo de Ollama) con la sesión de cada usuario de
-// prueba y escribe test-results/eval-asistente-<fecha>.{json,md}. No registra en ai_usage_logs.
+// prueba y escribe eval-results/eval-asistente-<fecha>.{json,md}. No registra en ai_usage_logs.
 // Crea incidencias temporales "Eval: …" en la obra B para los casos de datos y las borra al terminar.
 // Uso: npm run eval:asistente   (Ollama encendido y la demo cargada)
 
@@ -19,10 +20,13 @@ const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 const PASSWORD = 'Duspine2026!' // usuarios semilla (CLAUDE.md §5)
 const RUNS = Number(process.env.EVAL_RUNS || 2)
 const ONLY = process.env.EVAL_ONLY ? new RegExp(process.env.EVAL_ONLY) : null
+/** EVAL_NO_HISTORY=1 pregunta cada turno solo (como antes de la fase 21), para comparar */
+const NO_HISTORY = process.env.EVAL_NO_HISTORY === '1'
 const TITLE_PREFIX = 'Eval: '
 
 const admin = createClient<Database>(URL_, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } })
 const { runAnswer, runRetrieve } = await import('@/features/asistente/pipeline')
+const { mergeSources } = await import('@/features/asistente/context')
 const { chatModel, fetchOllamaStatus } = await import('@/lib/ollama')
 
 const folios: Record<string, string> = {}
@@ -105,12 +109,13 @@ async function session(email: string) {
 }
 
 /** Una pregunta por el flujo de la app: búsqueda y, si hace falta, el modelo. */
-async function ask(email: string, question: string): Promise<Respuesta> {
+async function ask(email: string, question: string, history: HistoryTurn[] = []): Promise<Respuesta & { obra: string | null }> {
   const { supabase, ctx } = await session(email)
   const deps = { supabase, ctx, log: () => undefined }
   const t0 = performance.now()
-  const r = await runRetrieve(deps, { question })
-  if (!r.ok) return { answer: '', error: r.error, documentSources: [], dataRefs: 0, usedFallback: false, noContext: false, searchMs: null, llmMs: null, totalMs: performance.now() - t0 }
+  const r = await runRetrieve(deps, { question, history })
+  if (!r.ok) return { answer: '', error: r.error, documentSources: [], dataRefs: 0, usedFallback: false, noContext: false, searchMs: null, llmMs: null, totalMs: performance.now() - t0, obra: null }
+  const obra = r.filter?.code ?? null
   if (r.final) {
     return {
       answer: r.final.answer,
@@ -122,11 +127,12 @@ async function ask(email: string, question: string): Promise<Respuesta> {
       searchMs: r.timings.searchMs,
       llmMs: null,
       totalMs: performance.now() - t0,
+      obra,
     }
   }
-  const a = await runAnswer(deps, { question: r.question, chunkIds: r.sources.map((s) => s.chunkId) })
-  if (!a.ok) return { answer: '', error: a.error, documentSources: [], dataRefs: 0, usedFallback: false, noContext: false, searchMs: r.timings.searchMs, llmMs: null, totalMs: performance.now() - t0 }
-  const sources = a.sources ?? r.sources
+  const a = await runAnswer(deps, { question: r.question, chunkIds: r.sources.map((s) => s.chunkId), history })
+  if (!a.ok) return { answer: '', error: a.error, documentSources: [], dataRefs: 0, usedFallback: false, noContext: false, searchMs: r.timings.searchMs, llmMs: null, totalMs: performance.now() - t0, obra }
+  const sources = mergeSources(r.sources, a.sources)
   return {
     answer: a.answer,
     error: null,
@@ -137,6 +143,7 @@ async function ask(email: string, question: string): Promise<Respuesta> {
     searchMs: r.timings.searchMs,
     llmMs: a.llmMs,
     totalMs: performance.now() - t0,
+    obra,
   }
 }
 
@@ -163,10 +170,13 @@ test('banco de evaluación del asistente', async () => {
     }
     for (let corrida = 1; corrida <= RUNS; corrida++) {
       const turnos: Ejecucion['turnos'] = []
-      // Línea base (fase 18): cada turno se pregunta solo, como hoy en la app (sin historial)
+      // Fase 21: los turnos llevan la conversación previa, como en la app (antes cada turno iba solo)
+      const history: HistoryTurn[] = []
       for (const t of caso.turnos) {
         const pregunta = fillPlaceholders(t, folios)
-        turnos.push({ pregunta, respuesta: await ask(caso.usuario, pregunta) })
+        const respuesta = await ask(caso.usuario, pregunta, NO_HISTORY ? [] : history.slice(-3))
+        turnos.push({ pregunta, respuesta })
+        if (respuesta.answer && !respuesta.error) history.push({ question: pregunta, answer: respuesta.answer.slice(0, 600), obra: respuesta.obra })
       }
       const ultima = turnos[turnos.length - 1].respuesta
       ejecuciones.push({ caso: caso.id, categoria: caso.categoria, corrida, turnos, calificacion: grade(c, ultima) })
@@ -186,9 +196,10 @@ test('banco de evaluación del asistente', async () => {
   })
 
   const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, (m) => (m === 'T' ? '_' : m === ':' ? '' : '-'))
-  const dir = 'test-results'
+  // Fuera de test-results/: Playwright vacía esa carpeta al empezar y borraría el reporte
+  const dir = 'eval-results'
   mkdirSync(dir, { recursive: true })
-  const meta = { inicio: inicio.toISOString(), fin: new Date().toISOString(), modelo: chatModel(), corridas: RUNS, folios, version_prompt: 'v1 (M5 §3.3)' }
+  const meta = { inicio: inicio.toISOString(), fin: new Date().toISOString(), modelo: chatModel(), corridas: RUNS, folios, version_prompt: process.env.EVAL_LABEL || 'v1 (M5 §3.3)' }
   writeFileSync(join(dir, `eval-asistente-${stamp}.json`), JSON.stringify({ meta, general, porCategoria, inestables, ejecuciones }, null, 2))
 
   const pct = (n: number | null) => (n === null ? '—' : `${Math.round(n * 100)} %`)

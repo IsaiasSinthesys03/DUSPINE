@@ -11,6 +11,7 @@ import { chunkPages } from './chunk-text'
 import { embedTexts, toPgVector } from './embed'
 import { extractText, type DocumentMime } from './extract-text'
 import { isInterrupted, STALE_PROCESSING_MS } from './interrupted'
+import { warmUpSearch } from './warmup'
 
 const NO_CONNECTION = 'Sin conexión con la base de datos (Supabase). Revisa el internet; el procesamiento continúa donde se quedó.'
 
@@ -194,6 +195,8 @@ export async function processNextPendingDocument(): Promise<ProcessOneResult> {
     // de red de unos segundos terminaba el procesamiento en silencio)
     if (nextError) return { ok: false, error: NO_CONNECTION, retryable: true }
     if (!next) {
+      // Ya no hay pendientes: búsqueda de calentamiento antes de la primera pregunta (Hito 2)
+      await warmUpSearch(await createClient(), ctx.organizationId)
       revalidate()
       return { ok: true, done: true }
     }

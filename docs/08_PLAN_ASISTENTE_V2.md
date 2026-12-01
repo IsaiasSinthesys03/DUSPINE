@@ -109,8 +109,8 @@ Para los casos de **datos del sistema** el script crea datos temporales antes de
 ### 3.3 El script y sus métricas
 
 - `tests/eval/asistente.eval.ts` (`npm run eval:asistente`, con su propia configuración `vitest.eval.config.mts` para reutilizar los alias `@/` del código en TypeScript; no corre con `npm run test`): inicia sesión con cada usuario del banco (contraseña de la semilla), corre `runRetrieve` + `runAnswer` por caso y turno, y escribe. El calificador es `tests/eval/asistente/score.ts`. Variables opcionales: `EVAL_RUNS` (corridas por caso, 2 por omisión) y `EVAL_ONLY` (expresión regular de ids de caso):
-  - `test-results/eval-asistente-<AAAA-MM-DD_HHmm>.json` (respuestas completas)
-  - `test-results/eval-asistente-<…>.md` (tabla resumen, para pegar en el reporte)
+  - `eval-results/eval-asistente-<AAAA-MM-DD_HHmm>.json` (respuestas completas; fuera de `test-results/`, que Playwright vacía)
+  - `eval-results/eval-asistente-<…>.md` (tabla resumen, para pegar en el reporte)
 - Métricas por corrida:
 
 | Métrica | Cómo se calcula |
@@ -192,7 +192,7 @@ Reglas:
 8. No inventes documentos, páginas, folios, cifras ni causas.
 ```
 
-(Hasta la fase 22 no hay "DATOS DEL SISTEMA"; la regla 1 se deja igual y el bloque simplemente no aparece.)
+(Hasta la fase 22 no hay "DATOS DEL SISTEMA".) **Implementado en la fase 20 con dos cambios respecto a esta propuesta:** (a) las reglas solo mencionan FRAGMENTOS y citas `[n]`; los DATOS DEL SISTEMA y `[Dn]` se agregan en la fase 22, para no confundir a un modelo de 1.7B con un bloque que todavía no existe; (b) la regla 6 prohíbe usar los corchetes para numerar, porque en las pruebas manuales de la fase 19 el modelo escribía "[1] en semana 6…" como lista. El texto exacto está en M5 §3.3.
 
 ### 5.2 Longitud adaptable
 

@@ -118,6 +118,10 @@ export async function ollamaChat(opts: {
   user: string
   model?: string
   timeoutMs?: number
+  /** Tokens máximos de la respuesta; por omisión CHAT_NUM_PREDICT (el asistente lo ajusta por nivel de detalle) */
+  numPredict?: number
+  /** Penalización de repeticiones de Ollama (1 = sin penalización); solo se envía si se indica */
+  repeatPenalty?: number
 }): Promise<{ content: string; ms: number; tokensIn?: number; tokensOut?: number }> {
   const model = opts.model ?? chatModel()
   const timeoutMs = opts.timeoutMs ?? Number(process.env.ASSISTANT_TIMEOUT_MS || 90000)
@@ -131,7 +135,12 @@ export async function ollamaChat(opts: {
       // instruct no razonan y no lo reciben (02_ARQUITECTURA.md §5)
       ...(thinkParamFor(model) === undefined ? {} : { think: thinkParamFor(model) }),
       keep_alive: CHAT_KEEP_ALIVE, // el modelo se queda en memoria entre preguntas
-      options: { temperature: 0.2, num_ctx: 4096, num_predict: CHAT_NUM_PREDICT },
+      options: {
+        temperature: 0.2,
+        num_ctx: 4096,
+        num_predict: opts.numPredict ?? CHAT_NUM_PREDICT,
+        ...(opts.repeatPenalty === undefined ? {} : { repeat_penalty: opts.repeatPenalty }),
+      },
       messages: [
         { role: 'system', content: opts.system },
         { role: 'user', content: opts.user },
